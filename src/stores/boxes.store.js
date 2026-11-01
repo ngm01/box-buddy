@@ -43,11 +43,14 @@ export const useBoxesStore = defineStore('boxes', () => {
     return error
   }
 
-  // Postgres unique_violation, from boxes_user_id_name_key
-  // (202610280001_unique_box_name_per_owner.sql). It covers a duplicate
+  // Postgres unique_violation, from boxes_user_id_lower_name_key
+  // (202610310002_box_name_unique_ignore_case.sql). It covers a duplicate
   // created between the check below and the write.
   const isUniqueViolation = (error) => error?.response?.data?.code === '23505'
 
+  // An exact match only. A name that differs just in case ("garage" when
+  // "Garage" exists) is left to the index: PostgREST's ilike treats * as a
+  // wildcard, so it can't express a case-insensitive exact match safely.
   const assertBoxNameFree = async (userId, name, excludeId = null) => {
     let query = supabase
       .from('boxes')

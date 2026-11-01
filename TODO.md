@@ -31,10 +31,11 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       the code with the in-app scanner, and open `/b/<id>` in a browser.
       **[You: AWS]** Check that Amplify's SPA rewrite sends `/b/*` to
       `index.html` (it should, if the rule is a catch-all).
-- [ ] **Case-insensitive box names.** Replace the `202610280001` unique index
-      with one on `(user_id, lower(name))`. First query for existing
-      collisions and resolve them. Box URLs keep `%20` for spaces (cosmetic
-      now that labels use ids); no slugs.
+- [ ] **[You: Supabase]** Apply `202610310002_box_name_unique_ignore_case.sql`
+      after the short-id migration. If it stops with a list of clashing
+      names, rename one box in each group in the app and run it again. Then
+      try creating "garage" next to "Garage": the name field should say
+      it's taken.
 - [ ] **Username changes** (after stable-ID QR). Edit on the Account page,
       checked for uniqueness, with a warning that old `/boxes/...` links and
       bookmarks stop working. No redirect table.
@@ -278,6 +279,10 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] Box names are unique per owner ignoring case (migration
+      `202610310002` still to apply, see above). The app's pre-check stays
+      exact; the new index catches case-only clashes and the form shows
+      the usual "already have a box" error. URLs keep `%20`. 2026-10-31.
 - [x] Stable box-ID QR codes (code; migration still to apply, see above).
       Labels encode `https://boxbuddy.io/b/<short_id>` on the canonical apex
       from any deployment; `/b/:short_id` (`BoxShortLinkPage.vue`) resolves
