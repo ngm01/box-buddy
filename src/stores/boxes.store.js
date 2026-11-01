@@ -29,6 +29,9 @@ export const useBoxesStore = defineStore('boxes', () => {
     return []
   }
 
+  // Blank locations are stored as null so they group as "Unsorted".
+  const normalizeLocation = (location) => String(location ?? '').trim() || null
+
   // PATCH and DELETE have always gone to `/boxes//?id=eq.<id>`. The gateway's
   // route config isn't in this repo, so the path is kept as the one known to
   // work rather than tidied to `/boxes/?id=...` unverified.
@@ -105,9 +108,15 @@ export const useBoxesStore = defineStore('boxes', () => {
     // known now, so it goes in the same insert: a box can't be left without one.
     const qr_code_url = `${qrBaseUrl}${getBoxPath(display_name, boxData.name)}`
 
+    // Location is sent only when set, so creating a box still works on a
+    // database without the column yet (202610310004_box_location.sql).
+    const { location, ...fields } = boxData
+    const normalizedLocation = normalizeLocation(location)
+
     try {
       const res = await apiClient.post(BOXES_URL, {
-        ...boxData,
+        ...fields,
+        ...(normalizedLocation ? { location: normalizedLocation } : {}),
         tags: normalizeTags(boxData.tags),
         user_id: user.id,
         display_name,
@@ -127,7 +136,9 @@ export const useBoxesStore = defineStore('boxes', () => {
     }
 
     try {
-      const payload = 'tags' in boxData ? { ...boxData, tags: normalizeTags(boxData.tags) } : boxData
+      const payload = { ...boxData }
+      if ('tags' in boxData) payload.tags = normalizeTags(boxData.tags)
+      if ('location' in boxData) payload.location = normalizeLocation(boxData.location)
       const res = await apiClient.patch(boxByIdUrl(id), payload)
       return res.data
     } catch (error) {
@@ -172,11 +183,24 @@ export const useBoxesStore = defineStore('boxes', () => {
     return access ?? { status_code: 404, box_id: null }
   }
 
+  // The user's distinct locations, for suggestions while typing one.
+  const fetchLocations = async () => {
+    const userId = useAuthStore().user?.id
+    if (!userId) return []
+    const { data, error } = await supabase
+      .from('boxes')
+      .select('location')
+      .eq('user_id', userId)
+      .not('location', 'is', null)
+    if (error) throw error
+    return [...new Set(data.map((row) => row.location))].sort((a, b) => a.localeCompare(b))
+  }
+
   const reset = () => {
     // Drop any fetch still in flight, so it can't refill the list after sign-out.
     latestFetch++
     boxes.value = []
   }
 
-  return { boxes, fetchBoxes, createBox, updateBox, deleteBox, getBoxAccessStatus, getBoxByShortId, reset }
+  return { boxes, fetchBoxes, createBox, updateBox, deleteBox, getBoxAccessStatus, getBoxByShortId, fetchLocations, reset }
 })

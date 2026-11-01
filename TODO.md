@@ -50,10 +50,11 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       the gap noted in `202610200001_delete_own_account.sql`). Uploads that
       are never attached to a box still need an S3 lifecycle rule
       **[You: AWS]**.
-- [ ] **Box locations.** Optional `location` text column on `boxes`, with
-      autocomplete from the user's existing locations, on create and edit.
-      `BoxListPage.vue` groups boxes under collapsible location headers
-      ("Unsorted" for boxes with no location); search still works across groups.
+- [ ] **[You: Supabase]** Apply `202610310004_box_location.sql`. Then
+      give two boxes a location (one typed, one picked from the
+      suggestions) and check the box list groups them, with "Unsorted"
+      last. **[Claude]** Not yet checked in a browser; the app works without
+      the migration (location is only sent when set or changed).
 
 ## 1. MVP gaps in the app
 
@@ -275,6 +276,13 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] Box locations (migration `202610310004` still to apply, see above).
+      Optional free-text location (max 60 chars) on create and edit, with
+      suggestions from the user's existing locations (`LocationInput.vue`).
+      The box page shows it under the name. Once any box has a location,
+      `BoxListPage.vue` groups boxes under collapsible location headers
+      (case-insensitive, A–Z, "Unsorted" last); until then the list stays
+      flat. 2026-10-31.
 - [x] QR dialog rework with label size presets. Small (Avery 5160,
       2⅝×1in), Medium (Avery 5163, 4×2in), Large (4×6in, portrait); "QR
       code only" is a square on the preset's short side. One SVG builder

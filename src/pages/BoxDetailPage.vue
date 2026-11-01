@@ -92,6 +92,10 @@
                 {{ box.access_level === 'private' ? 'Private' : 'Public' }}
               </q-chip>
             </div>
+            <div v-if="box.location" class="row items-center text-body2 text-grey-8 q-mb-xs">
+              <q-icon name="place" size="16px" class="q-mr-xs" />
+              {{ box.location }}
+            </div>
             <p v-if="box.description" class="text-body2 text-grey-8 q-mb-sm q-mt-none">
               {{ box.description }}
             </p>
@@ -213,6 +217,7 @@
               filled
               hint="Example: fragile, winter, donation"
             />
+            <LocationInput v-model="boxDraft.location" :options="locationOptions" />
             <div class="row q-gutter-sm">
               <q-btn
                 type="submit"
@@ -365,6 +370,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import AddItemDialog from 'src/components/AddItemDialog.vue'
 import QRCodeDialog from 'src/components/QRCodeDialog.vue'
+import LocationInput from 'src/components/LocationInput.vue'
 import { useBoxesStore } from 'src/stores/boxes.store'
 import { useItemsStore } from 'src/stores/items.store'
 import { useAuthStore } from 'src/stores/auth.store'
@@ -436,9 +442,22 @@ const startEditingBox = () => {
     description: box.value.description,
     access_level: box.value.access_level || 'private',
     tags: formatTags(box.value.tags),
+    location: box.value.location || '',
   }
   nameError.value = ''
   isEditing.value = true
+  loadLocationOptions()
+}
+
+const locationOptions = ref([])
+
+const loadLocationOptions = async () => {
+  try {
+    locationOptions.value = await boxesStore.fetchLocations()
+  } catch (error) {
+    // The field still works as plain text without suggestions.
+    console.error('Error loading locations:', error)
+  }
 }
 
 // Fetches overlap (typing in search, saving an item, moving to another box)
@@ -523,6 +542,10 @@ const updateBox = async () => {
       description: boxDraft.value.description,
       access_level: boxDraft.value.access_level,
       tags: boxDraft.value.tags,
+      // Only when changed, so saving works before the location migration.
+      ...((boxDraft.value.location?.trim() || null) !== (box.value.location || null)
+        ? { location: boxDraft.value.location }
+        : {}),
     })
     isEditing.value = false
     if (renamed) {

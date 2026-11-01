@@ -48,69 +48,78 @@
       </q-card>
     </div>
 
-    <!-- Box cards -->
-    <div v-else-if="boxes.length" class="q-gutter-y-sm">
-      <q-card
-        v-for="box in boxes"
-        :key="box.id"
-        flat
-        bordered
-        class="box-card cursor-pointer"
-        @click="goToBoxDetail(box.display_name, box.name)"
+    <!-- Box cards, grouped by location once any box has one -->
+    <div v-else-if="boxes.length">
+      <component
+        :is="showGroups ? QExpansionItem : 'div'"
+        v-for="group in boxGroups"
+        :key="group.key"
+        v-bind="showGroups ? groupProps(group) : {}"
       >
-        <q-card-section class="row items-start no-wrap q-py-md q-pl-md q-pr-xs">
-          <!-- Box icon -->
-          <q-icon name="archive" size="36px" color="grey-5" class="q-mr-md flex-shrink-0 q-mt-xs" />
-
-          <!-- Content -->
-          <div class="col overflow-hidden">
-            <div class="row items-baseline q-mb-xs">
-              <span class="text-subtitle1 text-weight-bold">{{ box.name }}</span>
-              <span class="text-body2 text-grey-6 q-ml-xs">&middot; {{ itemCounts[box.id] ?? 0 }} items</span>
-            </div>
-            <div v-if="box.description" class="text-body2 text-grey-8 bb-clamp2 q-mb-xs">
-              {{ box.description }}
-            </div>
-            <div class="row items-center q-gutter-x-xs q-mb-xs">
-              <template v-if="normalizeTags(box.tags).length">
-                <q-chip
-                  v-for="tag in normalizeTags(box.tags)"
-                  :key="tag"
-                  dense
-                  size="sm"
-                  color="grey-2"
-                  text-color="grey-8"
-                  icon="label"
-                  class="q-ma-none"
-                >{{ tag }}</q-chip>
-              </template>
-              <span v-else class="text-caption text-grey-5">Untagged</span>
-            </div>
-            <div class="row items-center text-caption text-grey-6">
-              <q-icon name="event" size="12px" class="q-mr-xs" />
-              <span v-if="box.updated_at || box.date_updated">
-                Updated {{ formatDate(box.updated_at || box.date_updated) }}
-              </span>
-              <span v-else>
-                Created {{ formatDate(box.created_at || box.created_time) }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Delete (whole card opens the box) -->
-          <q-btn
+        <div class="q-gutter-y-sm" :class="{ 'q-pb-md': showGroups }">
+          <q-card
+            v-for="box in group.boxes"
+            :key="box.id"
             flat
-            round
-            icon="delete_outline"
-            color="grey-6"
-            class="q-ml-xs flex-shrink-0 box-card__delete"
-            aria-label="Delete box"
-            @click.stop="confirmDelete(box.id)"
+            bordered
+            class="box-card cursor-pointer"
+            @click="goToBoxDetail(box.display_name, box.name)"
           >
-            <q-tooltip>Delete</q-tooltip>
-          </q-btn>
-        </q-card-section>
-      </q-card>
+            <q-card-section class="row items-start no-wrap q-py-md q-pl-md q-pr-xs">
+              <!-- Box icon -->
+              <q-icon name="archive" size="36px" color="grey-5" class="q-mr-md flex-shrink-0 q-mt-xs" />
+    
+              <!-- Content -->
+              <div class="col overflow-hidden">
+                <div class="row items-baseline q-mb-xs">
+                  <span class="text-subtitle1 text-weight-bold">{{ box.name }}</span>
+                  <span class="text-body2 text-grey-6 q-ml-xs">&middot; {{ itemCounts[box.id] ?? 0 }} items</span>
+                </div>
+                <div v-if="box.description" class="text-body2 text-grey-8 bb-clamp2 q-mb-xs">
+                  {{ box.description }}
+                </div>
+                <div class="row items-center q-gutter-x-xs q-mb-xs">
+                  <template v-if="normalizeTags(box.tags).length">
+                    <q-chip
+                      v-for="tag in normalizeTags(box.tags)"
+                      :key="tag"
+                      dense
+                      size="sm"
+                      color="grey-2"
+                      text-color="grey-8"
+                      icon="label"
+                      class="q-ma-none"
+                    >{{ tag }}</q-chip>
+                  </template>
+                  <span v-else class="text-caption text-grey-5">Untagged</span>
+                </div>
+                <div class="row items-center text-caption text-grey-6">
+                  <q-icon name="event" size="12px" class="q-mr-xs" />
+                  <span v-if="box.updated_at || box.date_updated">
+                    Updated {{ formatDate(box.updated_at || box.date_updated) }}
+                  </span>
+                  <span v-else>
+                    Created {{ formatDate(box.created_at || box.created_time) }}
+                  </span>
+                </div>
+              </div>
+    
+              <!-- Delete (whole card opens the box) -->
+              <q-btn
+                flat
+                round
+                icon="delete_outline"
+                color="grey-6"
+                class="q-ml-xs flex-shrink-0 box-card__delete"
+                aria-label="Delete box"
+                @click.stop="confirmDelete(box.id)"
+              >
+                <q-tooltip>Delete</q-tooltip>
+              </q-btn>
+            </q-card-section>
+          </q-card>
+        </div>
+      </component>
     </div>
 
     <div v-else class="text-center q-pa-xl text-grey-6">
@@ -153,6 +162,7 @@
               filled
               hint="Separate with commas · e.g. seasonal, donate, tools"
             />
+            <LocationInput v-model="box.location" :options="locationOptions" />
 
             <!-- Access level -->
             <div>
@@ -233,7 +243,8 @@ import { useBoxesStore } from 'src/stores/boxes.store'
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
-import { useQuasar } from 'quasar'
+import { QExpansionItem, useQuasar } from 'quasar'
+import LocationInput from 'src/components/LocationInput.vue'
 import { useItemsStore } from 'src/stores/items.store'
 import { getBoxPath } from 'src/utils/boxQr'
 
@@ -242,7 +253,8 @@ const router = useRouter()
 const boxesStore = useBoxesStore()
 const itemsStore = useItemsStore()
 const { boxes } = storeToRefs(boxesStore)
-const box = ref({ name: '', description: '', access_level: 'private', tags: '' })
+const emptyBox = () => ({ name: '', description: '', access_level: 'private', tags: '', location: '' })
+const box = ref(emptyBox())
 const selectedBox = ref(null)
 const boxSearch = ref('')
 const showCreateBoxModal = ref(false)
@@ -299,10 +311,49 @@ const refreshBoxes = async () => {
   }
 }
 
-const openCreateBoxModal = () => {
+// Suggestions come from every box, not just the ones a search shows.
+const locationOptions = ref([])
+
+const openCreateBoxModal = async () => {
   nameError.value = ''
   showCreateBoxModal.value = true
+  try {
+    locationOptions.value = await boxesStore.fetchLocations()
+  } catch (error) {
+    // No suggestions (e.g. the location column isn't migrated yet); the
+    // field still works as plain text.
+    console.error('Error loading locations:', error)
+  }
 }
+
+// Locations sorted A–Z, boxes without one last under "Unsorted". Grouping
+// ignores case and surrounding spaces, so "garage" joins "Garage".
+const UNSORTED = 'Unsorted'
+const boxGroups = computed(() => {
+  const groups = new Map()
+  for (const b of boxes.value) {
+    const label = b.location?.trim() || ''
+    const key = label.toLowerCase()
+    if (!groups.has(key)) groups.set(key, { key, label: label || UNSORTED, boxes: [] })
+    groups.get(key).boxes.push(b)
+  }
+  return [...groups.values()].sort((a, b) => {
+    if (!a.key) return 1
+    if (!b.key) return -1
+    return a.label.localeCompare(b.label)
+  })
+})
+
+// Until a box has a location, the list stays flat with no headers.
+const showGroups = computed(() => boxGroups.value.some((g) => g.key))
+
+const groupProps = (group) => ({
+  label: group.label,
+  caption: `${group.boxes.length} ${group.boxes.length === 1 ? 'box' : 'boxes'}`,
+  icon: group.key ? 'place' : 'inventory_2',
+  defaultOpened: true,
+  headerClass: 'text-weight-bold q-px-none',
+})
 
 const handleBoxSearch = () => {
   if (searchDebounce) clearTimeout(searchDebounce)
@@ -327,7 +378,7 @@ const handleCreateBox = async () => {
     const name = box.value.name.trim()
     await boxesStore.createBox({ ...box.value, name })
     showCreateBoxModal.value = false
-    box.value = { name: '', description: '', access_level: 'private', tags: '' }
+    box.value = emptyBox()
     $q.notify({ type: 'positive', message: `Box "${name}" created` })
     await refreshBoxes()
   } catch (error) {
