@@ -7,6 +7,7 @@ import { getAuthRedirectUrl } from 'src/config/app.config'
 import { initPayments, teardownPayments } from 'src/services/payments.service'
 import { useBoxesStore } from 'src/stores/boxes.store'
 import { useCreditsStore } from 'src/stores/credits.store'
+import { removeAllUserPhotos } from 'src/services/boxPhotos'
 
 const SESSION_CHECK_TIMEOUT_MS = 8000
 
@@ -153,6 +154,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   // See backend/Supabase/migrations/202610200001_delete_own_account.sql.
   const deleteAccount = async () => {
+    // SQL can't delete storage objects, so box photos go first. Best effort,
+    // so a storage hiccup never traps someone in an account they want gone.
+    if (user.value?.id) {
+      await removeAllUserPhotos(user.value.id).catch((error) =>
+        console.error('Error removing box photos:', error),
+      )
+    }
     const { error } = await supabase.rpc('delete_own_account')
     if (error) throw error
     // The user no longer exists, so the server-side sign-out may fail;

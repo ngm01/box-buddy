@@ -6,6 +6,7 @@ import { getQrBaseUrlOrThrow } from 'src/config/app.config'
 import { supabase } from 'src/utils/supabase'
 import { getBoxPath } from 'src/utils/boxQr'
 import { ilikeContains } from 'src/utils/postgrest'
+import { removeBoxPhotos } from 'src/services/boxPhotos'
 
 const API_BASE = (process.env.API_BASE || 'https://api.boxbuddy.io').replace(/\/$/, '')
 const BOXES_URL = `${API_BASE}/boxes/`
@@ -149,6 +150,14 @@ export const useBoxesStore = defineStore('boxes', () => {
   }
 
   const deleteBox = async (id) => {
+    // Storage objects outlive their row, so remove the photos first. Best
+    // effort: a failure here shouldn't stop the user deleting the box.
+    const userId = useAuthStore().user?.id
+    if (userId) {
+      await removeBoxPhotos(userId, id).catch((error) =>
+        console.error('Error removing box photos:', error),
+      )
+    }
     try {
       await apiClient.delete(boxByIdUrl(id))
       boxes.value = boxes.value.filter((box) => box.id !== id)

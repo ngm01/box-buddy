@@ -66,8 +66,22 @@
             @click="goToBoxDetail(box.display_name, box.name)"
           >
             <q-card-section class="row items-start no-wrap q-py-md q-pl-md q-pr-xs">
-              <!-- Box icon -->
-              <q-icon name="archive" size="36px" color="grey-5" class="q-mr-md flex-shrink-0 q-mt-xs" />
+              <!-- Box photo, or an icon until one is kept from a scan -->
+              <q-img
+                v-if="photoUrls[box.photo_path]"
+                :src="photoUrls[box.photo_path]"
+                :alt="`Photo of ${box.name}`"
+                ratio="1"
+                fit="cover"
+                class="box-card__photo q-mr-md flex-shrink-0 q-mt-xs rounded-borders"
+              />
+              <q-icon
+                v-else
+                name="archive"
+                size="36px"
+                color="grey-5"
+                class="q-mr-md flex-shrink-0 q-mt-xs"
+              />
     
               <!-- Content -->
               <div class="col overflow-hidden">
@@ -247,6 +261,7 @@ import { QExpansionItem, useQuasar } from 'quasar'
 import LocationInput from 'src/components/LocationInput.vue'
 import { useItemsStore } from 'src/stores/items.store'
 import { getBoxPath } from 'src/utils/boxQr'
+import { getBoxPhotoUrls } from 'src/services/boxPhotos'
 
 const $q = useQuasar()
 const router = useRouter()
@@ -269,6 +284,7 @@ const nameError = ref('')
 const loadError = ref('')
 const isLoading = ref(true)
 const itemCounts = ref({})
+const photoUrls = ref({})
 
 let searchDebounce = null
 
@@ -303,12 +319,15 @@ const refreshBoxes = async () => {
   if (!isLatest()) return
   loadError.value = ''
 
-  try {
-    const counts = await itemsStore.countItemsByBox(boxes.value.map((b) => b.id))
-    if (isLatest()) itemCounts.value = counts
-  } catch (error) {
-    console.error('Error counting items:', error)
-  }
+  const [counts, urls] = await Promise.allSettled([
+    itemsStore.countItemsByBox(boxes.value.map((b) => b.id)),
+    getBoxPhotoUrls(boxes.value.map((b) => b.photo_path)),
+  ])
+  if (!isLatest()) return
+  if (counts.status === 'fulfilled') itemCounts.value = counts.value
+  else console.error('Error counting items:', counts.reason)
+  if (urls.status === 'fulfilled') photoUrls.value = urls.value
+  else console.error('Error loading box photos:', urls.reason)
 }
 
 // Suggestions come from every box, not just the ones a search shows.
@@ -433,6 +452,10 @@ onMounted(async () => {
 }
 .box-card:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.box-card__photo {
+  width: 48px;
+  height: 48px;
 }
 .box-card__delete {
   margin-top: -6px;

@@ -4,6 +4,8 @@ import { useItemsStore } from 'src/stores/items.store'
 import { useCreditsStore } from 'src/stores/credits.store'
 import { CREDITS_PER_PHOTO } from 'src/constants/credits'
 import apiClient from 'src/utils/apiClient'
+import { useAuthStore } from 'src/stores/auth.store'
+import { replaceBoxPhoto } from 'src/services/boxPhotos'
 
 const API_BASE = (process.env.API_BASE || 'https://api.boxbuddy.io').replace(/\/$/, '')
 
@@ -303,6 +305,23 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
 
   // ── Persistence ────────────────────────────────────────────────────────────
 
+  // The newest scan photo becomes the box's photo. Items are already saved
+  // by then, so a failure here only warns.
+  const keepScanPhoto = async () => {
+    const photo = batchPhotos.value.findLast((p) => p.status === 'done')
+    if (!photo) return
+    try {
+      await replaceBoxPhoto({
+        userId: useAuthStore().user?.id,
+        boxId: boxId(),
+        dataUrl: photo.dataUrl,
+      })
+    } catch (error) {
+      console.error('Error keeping box photo:', error)
+      $q.notify({ type: 'warning', message: "Items saved, but the box photo couldn't be kept." })
+    }
+  }
+
   const persist = async (items) => {
     if (!items.length || isSaving.value) return
     isSaving.value = true
@@ -315,6 +334,7 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
           box_id: boxId(),
         })),
       )
+      await keepScanPhoto()
       onSaved()
       onClose()
       $q.notify({

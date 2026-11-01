@@ -43,13 +43,16 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
 - [ ] **[You]** Print a Small label on an Avery 5160 sheet, plus one from
       the iOS app, and scan both. Web printing places one label at the
       sheet's top-left corner; filling a whole sheet is not built.
-- [ ] **Box photos.** Store the scan's S3 key on the box (or a `box_photos`
-      table), show the latest as a thumbnail on the box page and box list,
-      and serve it through presigned GET URLs (a new or extended Lambda
-      route). Deleting a box or account deletes its photos from S3 (closes
-      the gap noted in `202610200001_delete_own_account.sql`). Uploads that
-      are never attached to a box still need an S3 lifecycle rule
-      **[You: AWS]**.
+- [ ] **[You: Supabase]** Apply `202610310005_box_photos.sql` (creates the
+      private `box-photos` bucket, its storage policies and
+      `boxes.photo_path`). Until it runs, saving scanned items shows "Items
+      saved, but the box photo couldn't be kept". Then scan a photo into a
+      box and check the thumbnail on the box page and the box list, the
+      full-size view, and that deleting the box removes its file from the
+      bucket.
+- [ ] **[You: AWS]** Add an S3 lifecycle rule on the uploads buckets (dev and
+      prod) that expires objects after 1 day. Scan uploads are only needed
+      for identify; the kept copy lives in Supabase.
 - [ ] **[You: Supabase]** Apply `202610310004_box_location.sql`. Then
       give two boxes a location (one typed, one picked from the
       suggestions) and check the box list groups them, with "Unsorted"
@@ -276,6 +279,13 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] Box photos in Supabase Storage (migration `202610310005` still to
+      apply, see above). Saving scanned items keeps the newest scan photo
+      (compressed to 1280px JPEG) as the box photo, replacing the old one;
+      only the owner's scans do. Thumbnails on the box list and box page
+      (signed URLs, one batch request for the list), with a full-size
+      view. Deleting a box or account removes its photos first (best
+      effort). Not yet checked in a browser. 2026-10-31.
 - [x] Box locations (migration `202610310004` still to apply, see above).
       Optional free-text location (max 60 chars) on create and edit, with
       suggestions from the user's existing locations (`LocationInput.vue`).

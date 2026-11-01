@@ -84,7 +84,18 @@
       <!-- Box header card (view mode) -->
       <q-card v-if="!isEditing" flat bordered class="q-mb-md">
         <q-card-section class="row items-start no-wrap q-pa-md">
-          <q-icon name="archive" size="44px" color="grey-5" class="q-mr-md flex-shrink-0 q-mt-xs" />
+          <q-img
+            v-if="photoUrl"
+            :src="photoUrl"
+            :alt="`Photo of ${box.name}`"
+            ratio="1"
+            fit="cover"
+            class="box-photo q-mr-md flex-shrink-0 rounded-borders cursor-pointer"
+            @click="showPhoto = true"
+          >
+            <q-tooltip>View photo</q-tooltip>
+          </q-img>
+          <q-icon v-else name="archive" size="44px" color="grey-5" class="q-mr-md flex-shrink-0 q-mt-xs" />
           <div class="col overflow-hidden">
             <div class="row items-center q-mb-xs">
               <h1 class="text-h5 text-weight-bold q-ma-none q-mr-sm">{{ box.name }}</h1>
@@ -233,7 +244,17 @@
         </q-card-section>
       </q-card>
 
-      <AddItemDialog v-if="isOwner" :boxId="box.id" :boxName="box.name" ref="addItemDialog" @item-added="fetchItems" />
+      <AddItemDialog v-if="isOwner" :boxId="box.id" :boxName="box.name" ref="addItemDialog" @item-added="onItemsAdded" />
+
+      <!-- Full-size box photo -->
+      <q-dialog v-model="showPhoto">
+        <q-card style="width: 720px; max-width: 95vw">
+          <q-img :src="photoUrl" :alt="`Photo of ${box.name}`" fit="contain" style="max-height: 80vh" />
+          <q-card-actions align="right">
+            <q-btn flat label="Close" v-close-popup />
+          </q-card-actions>
+        </q-card>
+      </q-dialog>
       <QRCodeDialog ref="qrCodeDialog" :box="box" />
 
       <!-- Items section -->
@@ -376,6 +397,7 @@ import { useItemsStore } from 'src/stores/items.store'
 import { useAuthStore } from 'src/stores/auth.store'
 import { supabase } from 'src/utils/supabase'
 import { getBoxPath } from 'src/utils/boxQr'
+import { getBoxPhotoUrls } from 'src/services/boxPhotos'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -396,6 +418,32 @@ const addItemDialog = ref(null)
 const qrCodeDialog = ref(null)
 const items = ref([])
 const isEditing = ref(false)
+const photoUrl = ref('')
+const showPhoto = ref(false)
+
+// The photo is kept from the latest scan (see useAddItemsSession).
+const loadPhoto = async (photoPath) => {
+  if (!photoPath) {
+    photoUrl.value = ''
+    return
+  }
+  try {
+    photoUrl.value = (await getBoxPhotoUrls([photoPath]))[photoPath] || ''
+  } catch (error) {
+    console.error('Error loading box photo:', error)
+    photoUrl.value = ''
+  }
+}
+
+// A scan may have replaced the photo, so re-read it along with the items.
+const onItemsAdded = async () => {
+  fetchItems()
+  const { data } = await supabase.from('boxes').select('photo_path').eq('id', box.value.id).single()
+  if (data) {
+    box.value = { ...box.value, photo_path: data.photo_path }
+    loadPhoto(data.photo_path)
+  }
+}
 const nameError = ref('')
 const isLoading = ref(false)
 const pageState = ref('ready')
@@ -523,6 +571,7 @@ const fetchBoxDetails = async () => {
     if (boxError) throw boxError
 
     box.value = boxData
+    loadPhoto(boxData.photo_path)
   } catch (error) {
     console.error('Error fetching box details:', error)
   }
@@ -654,6 +703,10 @@ watch(
 </script>
 
 <style scoped>
+.box-photo {
+  width: 72px;
+  height: 72px;
+}
 .no-underline-link {
   text-decoration: none;
 }
