@@ -4,108 +4,107 @@
       <!-- Header -->
       <div class="row items-start q-px-lg q-pt-lg q-pb-md">
         <div class="col">
-          <div class="text-h6 text-weight-bold">QR Code &amp; Label</div>
+          <div class="text-h6 text-weight-bold">QR code &amp; label</div>
           <div class="text-body2 text-grey-6">{{ props.box?.name }}</div>
         </div>
-        <q-btn
-          flat
-          round
-          dense
-          icon="close"
-          aria-label="Close dialog"
-          v-close-popup
-        />
+        <q-btn flat round dense icon="close" aria-label="Close dialog" v-close-popup />
       </div>
+
       <q-separator />
 
       <!-- Body -->
       <div class="col overflow-auto q-pa-lg">
-        <!-- QR Code section -->
-        <div class="text-overline text-grey-6 q-mb-sm">QR Code</div>
-
-        <div class="row justify-center q-mb-md">
-          <div class="qr-card">
-            <QRCodeCanvas ref="qrCodeCanvasRef" :url="qrValue" :size="160" />
-          </div>
+        <!-- Preview: the same SVG that prints and downloads -->
+        <div class="label-preview row items-center justify-center q-mb-md">
+          <img
+            v-if="svgDataUrl"
+            :src="svgDataUrl"
+            :alt="`${previewAlt} for ${props.box?.name}`"
+            class="label-preview__image"
+            :style="previewStyle"
+          />
+          <q-spinner v-else color="primary" size="32px" />
         </div>
 
-        <div class="row items-center q-gutter-x-sm q-mb-lg">
-          <q-btn
-            color="primary"
-            no-caps
-            size="md"
-            icon="download"
-            label="Download"
-            aria-label="Download QR code"
-            @click="downloadQRCode"
-          />
-          <q-btn
-            outline
-            color="primary"
-            no-caps
-            size="md"
-            icon="print"
-            label="Print"
-            aria-label="Print QR code"
-            @click="printQRCode"
-          />
-          <q-btn
-            flat
-            round
-            size="md"
-            icon="share"
-            color="primary"
-            aria-label="Share QR code"
-            @click="shareQRCode"
-          />
-        </div>
+        <div class="text-caption text-grey-7 q-mb-xs">Print</div>
+        <q-btn-toggle
+          v-model="variant"
+          spread
+          no-caps
+          unelevated
+          toggle-color="primary"
+          color="grey-2"
+          text-color="grey-9"
+          class="q-mb-md"
+          :options="[
+            { label: 'Full label', value: 'label' },
+            { label: 'QR code only', value: 'qr' },
+          ]"
+        />
 
-        <q-separator class="q-mb-lg" />
+        <div class="text-caption text-grey-7 q-mb-xs">Size</div>
+        <q-btn-toggle
+          v-model="preset"
+          spread
+          no-caps
+          unelevated
+          toggle-color="primary"
+          color="grey-2"
+          text-color="grey-9"
+          :options="presetOptions"
+        />
+        <div class="text-caption text-grey-6 q-mt-xs">{{ sizeCaption }}</div>
+      </div>
 
-        <!-- Full Label section -->
-        <div class="text-overline text-grey-6 q-mb-sm">Full Label</div>
+      <q-separator />
 
-        <!-- Label preview card -->
-        <div class="label-preview row items-center q-gutter-x-md q-mb-md">
-          <QRCodeCanvas :url="qrValue" :size="52" />
-          <div class="col">
-            <div class="text-body2 text-weight-bold">{{ props.box?.name }}</div>
-            <div v-if="labelMeta" class="text-caption text-grey-6">{{ labelMeta }}</div>
-          </div>
-        </div>
-
-        <div class="row items-center q-gutter-x-sm">
-          <q-btn
-            flat
-            no-caps
-            size="md"
-            icon="image"
-            label="PNG"
-            aria-label="Download label as PNG"
-            :loading="isDownloadingPng"
-            @click="downloadLabelPng"
-          />
-          <q-btn
-            flat
-            no-caps
-            size="md"
-            icon="code"
-            label="SVG"
-            aria-label="Download label as SVG"
-            :loading="isDownloadingSvg"
-            @click="downloadLabelSvg"
-          />
-          <q-btn
-            outline
-            color="primary"
-            no-caps
-            size="md"
-            icon="print"
-            label="Print"
-            aria-label="Print full label"
-            @click="printLabel"
-          />
-        </div>
+      <!-- Actions -->
+      <div class="row items-center q-gutter-x-sm q-pa-md">
+        <q-btn
+          unelevated
+          color="primary"
+          no-caps
+          icon="print"
+          label="Print"
+          :loading="busy === 'print'"
+          :disable="!svg || !!busy"
+          @click="print"
+        />
+        <q-btn
+          outline
+          color="primary"
+          no-caps
+          icon="download"
+          label="Download"
+          :loading="busy === 'download'"
+          :disable="!svg || !!busy"
+        >
+          <q-menu anchor="top left" self="bottom left">
+            <q-list style="min-width: 160px">
+              <q-item v-close-popup clickable @click="download('png')">
+                <q-item-section avatar><q-icon name="image" /></q-item-section>
+                <q-item-section>PNG image</q-item-section>
+              </q-item>
+              <q-item v-close-popup clickable @click="download('svg')">
+                <q-item-section avatar><q-icon name="code" /></q-item-section>
+                <q-item-section>SVG (scalable)</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
+        <q-space />
+        <q-btn
+          flat
+          round
+          color="primary"
+          icon="share"
+          aria-label="Share"
+          :loading="busy === 'share'"
+          :disable="!svg || !!busy"
+          @click="share"
+        >
+          <q-tooltip>Share</q-tooltip>
+        </q-btn>
       </div>
     </q-card>
   </q-dialog>
@@ -113,19 +112,30 @@
   <!-- Print-only surface; hidden on screen, see .bb-print-root in app.scss -->
   <Teleport v-if="isOpen" to="body">
     <div class="bb-print-root">
-      <BoxQrLabel ref="printLabelRef" :box="props.box" :variant="printVariant" />
+      <img
+        v-if="svgDataUrl"
+        ref="printImageRef"
+        :src="svgDataUrl"
+        alt=""
+        :style="{ width: `${size.widthMm}mm`, height: `${size.heightMm}mm`, display: 'block' }"
+      />
     </div>
   </Teleport>
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { Capacitor } from '@capacitor/core'
-import QRCode from 'qrcode'
-import QRCodeCanvas from './QRCodeCanvas.vue'
-import BoxQrLabel from './BoxQrLabel.vue'
 import { getBoxQrValue, getBoxShortIdentifier } from 'src/utils/boxQr'
+import {
+  DEFAULT_PRESET,
+  LABEL_PRESETS,
+  buildLabelSvg,
+  getLabelSize,
+  svgToDataUrl,
+  svgToPngBlob,
+} from 'src/utils/labelSvg'
 import { printDocument, printImage } from 'src/services/print.service'
 
 const $q = useQuasar()
@@ -137,47 +147,115 @@ const props = defineProps({
   },
 })
 
-const qrCodeCanvasRef = ref(null)
 const isOpen = ref(false)
-const isDownloadingPng = ref(false)
-const isDownloadingSvg = ref(false)
-const isNative = Capacitor.isNativePlatform()
-
-const printLabelRef = ref(null)
-const printVariant = ref('label')
-
-const qrValue = computed(() => getBoxQrValue(props.box))
-const shortIdentifier = computed(() => getBoxShortIdentifier(props.box))
-
-const labelMeta = computed(() => {
-  const parts = []
-  if (props.box?.description) parts.push(props.box.description)
-  if (shortIdentifier.value) parts.push(shortIdentifier.value)
-  return parts.join(' · ')
-})
-
 defineExpose({ isOpen })
 
-const getQRCodeDataUrl = () => qrCodeCanvasRef.value?.getQRCodeDataUrl?.() || null
-const getQRCodeBlob = async () => (await qrCodeCanvasRef.value?.getQRCodeBlob?.()) || null
+const isNative = Capacitor.isNativePlatform()
 
-// <a download> does nothing inside the iOS WebView, so native hands the file
-// to the share sheet (which offers Save to Files / Photos / Print).
-const shareFile = async (blob, filename) => {
-  const file = new File([blob], filename, { type: blob.type })
-  if (!navigator.canShare?.({ files: [file] })) {
-    $q.notify({ type: 'warning', message: 'Saving files is not supported on this device.' })
-    return
-  }
+// The last size used is remembered per device: people tend to own one stock.
+const PRESET_STORAGE_KEY = 'bb.labelPreset'
+const readStoredPreset = () => {
   try {
-    await navigator.share({ files: [file], title: props.box.name })
-  } catch (err) {
-    if (err.name !== 'AbortError') console.error('Share failed:', err)
+    const stored = window.localStorage.getItem(PRESET_STORAGE_KEY)
+    return stored in LABEL_PRESETS ? stored : DEFAULT_PRESET
+  } catch {
+    return DEFAULT_PRESET
   }
 }
 
-const downloadFile = (blob, filename) => {
-  if (isNative) return shareFile(blob, filename)
+const variant = ref('label')
+const preset = ref(readStoredPreset())
+const busy = ref('') // '' | 'print' | 'download' | 'share'
+const svg = ref('')
+const printImageRef = ref(null)
+
+watch(preset, (value) => {
+  try {
+    window.localStorage.setItem(PRESET_STORAGE_KEY, value)
+  } catch {
+    // Storage blocked (private mode): the choice just isn't remembered.
+  }
+})
+
+const presetOptions = Object.entries(LABEL_PRESETS).map(([value, p]) => ({ label: p.label, value }))
+const size = computed(() => getLabelSize(preset.value, variant.value))
+const formatInches = (mm) => `${Math.round((mm / 25.4) * 100) / 100} in`
+const sizeCaption = computed(() =>
+  variant.value === 'qr'
+    ? `${formatInches(size.value.widthMm)} square`
+    : LABEL_PRESETS[preset.value].stock,
+)
+// Fit the preview in a fixed box, keeping the label's proportions, so a
+// 1 in QR code and a 4×6 label both show at a readable size.
+const PREVIEW_MAX = { width: 360, height: 260 }
+const previewStyle = computed(() => {
+  const { widthMm, heightMm } = size.value
+  const scale = Math.min(PREVIEW_MAX.width / widthMm, PREVIEW_MAX.height / heightMm)
+  return { width: `${widthMm * scale}px`, height: `${heightMm * scale}px` }
+})
+const previewAlt = computed(() => (variant.value === 'qr' ? 'QR code' : 'Label'))
+const svgDataUrl = computed(() => (svg.value ? svgToDataUrl(svg.value) : ''))
+
+const qrValue = computed(() => getBoxQrValue(props.box))
+const baseFilename = computed(() => {
+  const name = props.box?.name || 'box'
+  return `${name}-${variant.value === 'qr' ? 'qr' : 'label'}-${preset.value}`
+})
+
+// Rebuilt whenever the box, format or size changes. A newer build wins if
+// two overlap.
+let latestBuild = 0
+watch(
+  [isOpen, qrValue, () => props.box?.name, variant, preset],
+  async () => {
+    if (!isOpen.value || !qrValue.value) return
+    const buildId = ++latestBuild
+    const built = await buildLabelSvg({
+      qrValue: qrValue.value,
+      name: props.box?.name || 'Untitled box',
+      identifier: getBoxShortIdentifier(props.box),
+      preset: preset.value,
+      variant: variant.value,
+    })
+    if (buildId === latestBuild) svg.value = built
+  },
+  { immediate: true },
+)
+
+const blobToDataUrl = (blob) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
+  })
+
+// Runs one action at a time and turns failures into a toast.
+const run = async (kind, action) => {
+  if (busy.value) return
+  busy.value = kind
+  try {
+    await action()
+  } catch (err) {
+    if (err?.name === 'AbortError') return
+    console.error(`Label ${kind} failed:`, err)
+    $q.notify({ type: 'negative', message: err?.message || 'Something went wrong.' })
+  } finally {
+    busy.value = ''
+  }
+}
+
+// <a download> does nothing inside the iOS WebView, so native hands the file
+// to the share sheet (which offers Save to Files / Photos / Print).
+const shareFiles = async (files, extra = {}) => {
+  if (!navigator.canShare?.({ files })) {
+    throw new Error('Sharing files is not supported on this device.')
+  }
+  await navigator.share({ files, title: props.box.name, ...extra })
+}
+
+const saveFile = async (blob, filename) => {
+  if (isNative) return shareFiles([new File([blob], filename, { type: blob.type })])
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -188,171 +266,61 @@ const downloadFile = (blob, filename) => {
   URL.revokeObjectURL(url)
 }
 
-const downloadQRCode = async () => {
-  const blob = await getQRCodeBlob()
-  if (!blob) return
-  $q.notify({ message: 'Downloading QR code…', timeout: 1500 })
-  await downloadFile(blob, `${props.box.name || 'box'}-qr.png`)
-}
-
-// Native prints a rendered PNG at label size; the web prints `.bb-print-root`.
-const printNative = async (variant, jobName) => {
-  if (variant === 'qr') {
-    const dataUrl = await QRCode.toDataURL(qrValue.value, {
-      errorCorrectionLevel: 'H',
-      margin: 1,
-      width: 600,
-    })
-    return printImage({ dataUrl, widthMm: 40, heightMm: 40, jobName })
-  }
-  const canvas = await createLabelCanvas()
-  return printImage({ dataUrl: canvas.toDataURL('image/png'), widthMm: 63.5, heightMm: 38.1, jobName })
-}
-
-const printVariantOf = async (variant) => {
-  const jobName = `${props.box.name || 'Box'} ${variant === 'qr' ? 'QR code' : 'label'}`
-  printVariant.value = variant
-  await nextTick()
-  await printLabelRef.value?.whenReady()
-  $q.notify({ message: 'Sending to printer…', timeout: 1500 })
-  try {
-    if (isNative) await printNative(variant, jobName)
-    else await printDocument({ jobName })
-  } catch (err) {
-    console.error('Print failed:', err)
-    $q.notify({ type: 'negative', message: err.message || 'Printing failed.' })
-  }
-}
-
-const printQRCode = () => printVariantOf('qr')
-
-const shareQRCode = async () => {
-  $q.notify({ message: 'Opening share sheet…', timeout: 1500 })
-  const dataUrl = getQRCodeDataUrl()
-  if (!dataUrl) return
-
-  if (!navigator.share) {
-    $q.notify({ type: 'warning', message: 'Sharing is not supported on this browser.' })
-    return
-  }
-
-  const blob = await getQRCodeBlob()
-  const file = blob ? new File([blob], 'qr_code.png', { type: 'image/png' }) : null
-  const payload = { title: props.box.name, url: qrValue.value }
-  if (file && navigator.canShare?.({ files: [file] })) payload.files = [file]
-
-  try {
-    await navigator.share(payload)
-  } catch (err) {
-    if (err.name !== 'AbortError') console.error('Share failed:', err)
-  }
-}
-
-const createLabelCanvas = async () => {
-  const width = 1200
-  const height = 720
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-
-  const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, width, height)
-
-  const qrDataUrl = await QRCode.toDataURL(qrValue.value, {
-    errorCorrectionLevel: 'H',
-    margin: 1,
-    width: 420,
+// iOS prints a rendered PNG at the label's physical size, because the
+// WebView print formatter came out blank; the web prints `.bb-print-root`.
+const print = () =>
+  run('print', async () => {
+    const jobName = `${props.box.name || 'Box'} ${variant.value === 'qr' ? 'QR code' : 'label'}`
+    if (isNative) {
+      const dataUrl = await blobToDataUrl(await svgToPngBlob(svg.value, size.value))
+      await printImage({ dataUrl, ...size.value, jobName })
+      return
+    }
+    await nextTick()
+    await printImageRef.value?.decode?.().catch(() => {})
+    await printDocument({ jobName })
   })
 
-  const img = new Image()
-  await new Promise((resolve, reject) => {
-    img.onload = resolve
-    img.onerror = reject
-    img.src = qrDataUrl
+const download = (format) =>
+  run('download', async () => {
+    const blob =
+      format === 'svg'
+        ? new Blob([svg.value], { type: 'image/svg+xml;charset=utf-8' })
+        : await svgToPngBlob(svg.value, size.value)
+    await saveFile(blob, `${baseFilename.value}.${format}`)
   })
 
-  ctx.drawImage(img, 80, 150, 420, 420)
-  ctx.fillStyle = '#111827'
-  ctx.font = 'bold 64px sans-serif'
-  ctx.fillText(props.box.name || 'Untitled box', 550, 310, 580)
-
-  if (shortIdentifier.value) {
-    ctx.fillStyle = '#455a64'
-    ctx.font = '42px sans-serif'
-    ctx.fillText(shortIdentifier.value, 550, 390, 580)
-  }
-
-  return canvas
-}
-
-const downloadLabelPng = async () => {
-  $q.notify({ message: 'Downloading label as PNG…', timeout: 1500 })
-  isDownloadingPng.value = true
-  try {
-    const canvas = await createLabelCanvas()
-    canvas.toBlob((blob) => {
-      if (blob) downloadFile(blob, `${props.box.name || 'box'}-label.png`)
-    }, 'image/png')
-  } finally {
-    isDownloadingPng.value = false
-  }
-}
-
-const downloadLabelSvg = async () => {
-  $q.notify({ message: 'Downloading label as SVG…', timeout: 1500 })
-  isDownloadingSvg.value = true
-  try {
-    const qrSvg = await QRCode.toString(qrValue.value, {
-      type: 'svg',
-      errorCorrectionLevel: 'H',
-      margin: 1,
-      width: 300,
-    })
-
-    const escape = (s) =>
-      s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    const safeName = escape(props.box.name || 'Untitled box')
-    const safeId = escape(shortIdentifier.value)
-
-    const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="63.5mm" height="38.1mm" viewBox="0 0 635 381">
-  <rect x="0" y="0" width="635" height="381" fill="#ffffff" />
-  <g transform="translate(24 40) scale(0.95)">
-    ${qrSvg.replace('<svg', '<svg x="0" y="0"').replace('</svg>', '')}
-  </g>
-  <text x="320" y="170" fill="#111827" font-size="44" font-family="Arial, sans-serif" font-weight="700">${safeName}</text>
-  ${safeId ? `<text x="320" y="230" fill="#455a64" font-size="34" font-family="Arial, sans-serif">${safeId}</text>` : ''}
-</svg>`
-
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-    downloadFile(blob, `${props.box.name || 'box'}-label.svg`)
-  } finally {
-    isDownloadingSvg.value = false
-  }
-}
-
-const printLabel = () => printVariantOf('label')
+const share = () =>
+  run('share', async () => {
+    const blob = await svgToPngBlob(svg.value, size.value)
+    const file = new File([blob], `${baseFilename.value}.png`, { type: 'image/png' })
+    if (navigator.canShare?.({ files: [file] })) {
+      await shareFiles([file], { url: qrValue.value })
+    } else if (navigator.share) {
+      await navigator.share({ title: props.box.name, url: qrValue.value })
+    } else {
+      throw new Error('Sharing is not supported on this browser.')
+    }
+  })
 </script>
 
 <style scoped>
 .qr-dialog {
-  width: min(420px, 95vw);
-}
-
-.qr-card {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  display: inline-flex;
+  width: min(440px, 95vw);
 }
 
 .label-preview {
-  background: #f8f9fa;
-  border: 1.5px solid #e9ecef;
-  border-radius: 10px;
-  padding: 12px;
+  background: #f5f5f5;
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 200px;
+}
+
+.label-preview__image {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 </style>

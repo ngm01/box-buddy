@@ -40,14 +40,9 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       (after the short-id migration). Then change your display name on the
       Account page: the header greeting, new boxes and box links should all
       use the new name, and an old `/b/...` label should still open its box.
-- [ ] **Label size presets.** Small / Medium / Large, each matched to a
-      common stock (e.g. Avery 5160 63.5×38.1mm, Avery 5163 2×4in, 4×6in
-      shipping label for bins read from a distance). The QR-only size scales
-      with the preset.
-- [ ] **Rework `QRCodeDialog.vue`.** One large preview; pickers for what to
-      print (QR only / Full label) and size preset; one action row: Print
-      (primary), Download (menu: PNG / SVG), Share. Button styles follow the
-      P2 audit conventions.
+- [ ] **[You]** Print a Small label on an Avery 5160 sheet, plus one from
+      the iOS app, and scan both. Web printing places one label at the
+      sheet's top-left corner; filling a whole sheet is not built.
 - [ ] **Box photos.** Store the scan's S3 key on the box (or a `box_photos`
       table), show the latest as a thumbnail on the box page and box list,
       and serve it through presigned GET URLs (a new or extended Lambda
@@ -280,6 +275,14 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] QR dialog rework with label size presets. Small (Avery 5160,
+      2⅝×1in), Medium (Avery 5163, 4×2in), Large (4×6in, portrait); "QR
+      code only" is a square on the preset's short side. One SVG builder
+      (`src/utils/labelSvg.js`) drives the preview, web print, iOS print,
+      PNG and SVG. Long names shrink then wrap to 3 lines with an ellipsis.
+      The last size is remembered per device. `BoxQrLabel.vue` and
+      `QRCodeCanvas.vue` were removed. Rendered all presets in Chrome;
+      not yet printed on paper. 2026-10-31.
 - [x] Username changes on the Account page (migration `202610310003`
       still to apply, see above). `change_display_name` updates
       `profiles`, every `boxes.display_name` and the auth metadata in one
