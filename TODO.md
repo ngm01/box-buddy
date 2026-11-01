@@ -19,44 +19,47 @@ Reference docs (not task lists): `docs/payments-flow.md`,
 
 ---
 
-## To review — decisions to think through
+## Decided features (from the review list, 2026-10-31)
 
-Not tasks yet. Each needs a decision before it becomes work.
+All **[Claude]** unless tagged; migrations need **[You: Supabase]** to apply,
+Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
 
-- [ ] **Normalize QR code URLs.** Scanning a QR code with the phone's Camera
-      app tries to open `localhost:9000`, so codes generated in dev encode the
-      dev origin. Decide which base URL every code should carry (see
-      `src/config/app.config.js` and `WEB_BASE_URL`), and what happens to
-      labels already printed.
-- [ ] **QR code and label sizing.** Currently fixed: QR alone 40×40mm, full
-      label 63.5×38.1mm. Should users be able to pick bigger sizes?
-- [ ] **Regularize button styles** across the app.
-- [ ] **Clean up the QR code page** (`QRCodeDialog.vue`).
-- [ ] **Saving photos.** Decide whether and where item photos are kept.
-- [ ] **Group boxes by location** (garage, basement, storage locker, etc.).
-- [ ] **Long box lists.** With many boxes, "Create new box" sits at the
-      bottom of `BoxListPage.vue`, so users have to scroll to reach it.
-      Options: move it to the top, a floating action button (`q-page-sticky`),
-      a header action, and/or pagination or collapsing (ties in with
-      grouping by location above).
-- [ ] **Allow username changes?** Usernames (display names) are in every box
-      URL and printed QR label (`/boxes/:displayName/:boxName`), so a rename
-      breaks existing labels. Options: no renames; renames with a redirect
-      from the old name (needs a `previous_display_names` table); or move QR
-      URLs to a stable box id first (ties in with "Normalize QR code URLs").
-- [ ] **Avatars.** Worth it? Needs storage (Supabase bucket or S3), upload
-      and crop UI, and a fallback (initials).
-- [ ] **No spaces in box URLs.** Today `Office bookshelf` becomes
-      `/boxes/ngm01/Office%20bookshelf`. Options: disallow spaces at box
-      creation (unfriendly for non-technical users), or keep the name as typed
-      and use a URL form with spaces → underscores (or hyphens). Either way:
-      already-printed QR labels with `%20` must keep resolving, two names that
-      map to the same URL (`a b` vs `a_b`) must be caught as duplicates, and
-      `get_box_access_status` / box lookup must accept the new form. Ties in
-      with "Normalize QR code URLs" and "Allow username changes?".
-      Note: the unique index from `202610280001` matches names exactly, the
-      same way the URL lookup does, so `Garage` and `garage` can coexist.
-      A normalized URL form would need the index on the normalized name.
+- [ ] **Stable box-ID QR codes.** Codes encode
+      `https://boxbuddy.io/b/<short-id>`, which resolves to
+      `/boxes/:displayName/:boxName`. Needs: a `/b/:id` route, an RLS-safe
+      lookup by id that returns the same 200/403/404 as
+      `get_box_access_status` (unauthenticated → login → back), and
+      `getBoxQrValue` switched to the id form, always on the canonical apex
+      whatever environment made the code. Old `/boxes/...` URLs keep working.
+      Already-printed test labels (localhost/dev origins) are just reprinted;
+      there's no compatibility work. Then drop the rename warning on boxes (see Done,
+      2026-10-28), since renames no longer break labels.
+- [ ] **Case-insensitive box names.** Replace the `202610280001` unique index
+      with one on `(user_id, lower(name))`. First query for existing
+      collisions and resolve them. Box URLs keep `%20` for spaces (cosmetic
+      now that labels use ids); no slugs.
+- [ ] **Username changes** (after stable-ID QR). Edit on the Account page,
+      checked for uniqueness, with a warning that old `/boxes/...` links and
+      bookmarks stop working. No redirect table.
+- [ ] **Label size presets.** Small / Medium / Large, each matched to a
+      common stock (e.g. Avery 5160 63.5×38.1mm, Avery 5163 2×4in, 4×6in
+      shipping label for bins read from a distance). The QR-only size scales
+      with the preset.
+- [ ] **Rework `QRCodeDialog.vue`.** One large preview; pickers for what to
+      print (QR only / Full label) and size preset; one action row: Print
+      (primary), Download (menu: PNG / SVG), Share. Button styles follow the
+      P2 audit conventions.
+- [ ] **Box photos.** Store the scan's S3 key on the box (or a `box_photos`
+      table), show the latest as a thumbnail on the box page and box list,
+      and serve it through presigned GET URLs (a new or extended Lambda
+      route). Deleting a box or account deletes its photos from S3 (closes
+      the gap noted in `202610200001_delete_own_account.sql`). Uploads that
+      are never attached to a box still need an S3 lifecycle rule
+      **[You: AWS]**.
+- [ ] **Box locations.** Optional `location` text column on `boxes`, with
+      autocomplete from the user's existing locations, on create and edit.
+      `BoxListPage.vue` groups boxes under collapsible location headers
+      ("Unsorted" for boxes with no location); search still works across groups.
 
 ## 1. MVP gaps in the app
 
@@ -102,9 +105,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
 - [ ] Remove duplicated helpers (`normalizeTags` ×4, `formatDate`,
       `errorText`, `API_BASE`) and the access-level picker that's copied
       into two pages.
-- [ ] Button-style audit for the "Regularize button styles" review item:
-      list every `q-btn` variant in use and propose conventions for you to
-      approve. The restyle waits for that.
+- [ ] Button-style audit (absorbs the "Regularize button styles" review
+      item): list every `q-btn` variant in use and propose conventions for
+      you to approve. The restyle waits for that.
 
 ## 2. Unverified, needs a database or AWS check
 
@@ -278,6 +281,13 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] Review list decided 2026-10-31; tasks are under "Decided features".
+      Closed without work: **Long box lists** ("Create new box" moved to the
+      top of `BoxListPage.vue`; location groups cover the rest),
+      **Avatars** (initials only; the header avatar is now light blue on the
+      primary header), **No spaces in box URLs** (keep `%20`; labels use
+      ids). Also fixed: the side drawer no longer scrolls with the page
+      (`view="lHh Lpr lFf"`).
 - [x] Renaming a box warns that labels already printed for it will stop
       opening it. The warning shows as soon as the name changes. After
       saving, the message offers "Print new label". This only warns: printed
