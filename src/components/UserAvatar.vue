@@ -1,5 +1,5 @@
 <template>
-  <q-avatar :size="size" color="primary" text-color="white" class="text-weight-medium">
+  <q-avatar :size="size" :color="color" :text-color="textColor" class="text-weight-medium">
     {{ initial }}
   </q-avatar>
 </template>
@@ -8,7 +8,11 @@
 import { computed } from 'vue'
 import { useAuthStore } from 'src/stores/auth.store'
 
-defineProps({ size: { type: String, default: '32px' } })
+defineProps({
+  size: { type: String, default: '32px' },
+  color: { type: String, default: 'primary' },
+  textColor: { type: String, default: 'white' },
+})
 
 const authStore = useAuthStore()
 

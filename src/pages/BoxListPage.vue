@@ -8,6 +8,16 @@
       </q-badge>
     </div>
 
+    <!-- Create new box: kept above the list so long lists don't bury it -->
+    <q-btn
+      color="primary"
+      class="q-mb-md"
+      icon="add"
+      label="Create new box"
+      unelevated
+      @click="openCreateBoxModal"
+    />
+
     <!-- Search -->
     <q-input
       v-model="boxSearch"
@@ -108,16 +118,6 @@
     </div>
 
     <q-banner v-if="loadError" rounded class="bg-red-1 text-red-10 q-mt-md">{{ loadError }}</q-banner>
-
-    <!-- Create new box -->
-    <q-btn
-      color="primary"
-      class="q-mt-lg"
-      icon="add"
-      label="Create new box"
-      unelevated
-      @click="openCreateBoxModal"
-    />
 
     <!-- Create box dialog -->
     <q-dialog v-model="showCreateBoxModal" :persistent="isCreating">

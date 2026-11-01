@@ -1,5 +1,5 @@
 <template>
-  <q-layout view="lHh lpr lFf">
+  <q-layout view="lHh Lpr lFf">
     <q-header elevated class="q-safe-area-top" :class="isMobile ? 'mobile-header' : 'q-pa-md'">
       <q-toolbar>
         <q-btn

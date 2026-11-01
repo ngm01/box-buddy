@@ -1,6 +1,7 @@
 <template>
   <q-btn flat no-caps class="account-menu" aria-label="Account menu">
-    <UserAvatar size="30px" />
+    <!-- Light avatar so it stands out against the primary-colored header -->
+    <UserAvatar size="30px" color="blue-2" text-color="primary" />
     <span class="account-menu__greeting q-ml-sm">Hello, {{ name }}</span>
     <q-icon name="arrow_drop_down" />
 
