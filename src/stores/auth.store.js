@@ -135,6 +135,22 @@ export const useAuthStore = defineStore('auth', () => {
     return data.user
   }
 
+  // Renames the user everywhere at once (see
+  // 202610310003_change_display_name.sql). A rejected name throws with the
+  // RPC's code and message. The new name is in the user metadata on the
+  // server; refreshing the session brings it into this store.
+  const changeDisplayName = async (name) => {
+    const { data, error } = await supabase.rpc('change_display_name', { p_display_name: name })
+    if (error) throw error
+    if (!data?.ok) {
+      const rejected = new Error(data?.message || 'Could not change your display name.')
+      rejected.code = data?.code
+      throw rejected
+    }
+    const { error: refreshError } = await supabase.auth.refreshSession()
+    if (refreshError) throw refreshError
+  }
+
   // See backend/Supabase/migrations/202610200001_delete_own_account.sql.
   const deleteAccount = async () => {
     const { error } = await supabase.rpc('delete_own_account')
@@ -156,6 +172,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     updateEmail,
+    changeDisplayName,
     refreshUser,
     updatePassword,
     deleteAccount,

@@ -17,6 +17,41 @@
 
     <q-card flat bordered class="q-mt-lg">
       <q-card-section>
+        <div class="text-subtitle1 text-weight-medium">Change display name</div>
+        <div class="text-body2 text-grey-7 q-mt-xs">
+          Your display name is part of every box's web link. Links to
+          <strong>/boxes/{{ authStore.displayName || 'your-name' }}/…</strong> that you've
+          bookmarked or shared will stop working. Printed QR labels keep working.
+        </div>
+        <q-form ref="displayNameForm" class="q-mt-sm" @submit="handleChangeDisplayName">
+          <q-input
+            v-model="newDisplayName"
+            label="New display name"
+            autocomplete="username"
+            filled
+            :disable="isSavingDisplayName"
+            :error="!!displayNameError"
+            :error-message="displayNameError || undefined"
+            :rules="[
+              (val) => !!val?.trim() || 'Display name is required',
+              (val) => val.trim().length >= 3 || 'Display name must be at least 3 characters',
+              (val) => val.trim() !== authStore.displayName || 'That is your current display name',
+            ]"
+            @update:model-value="displayNameError = ''"
+          />
+          <q-btn
+            type="submit"
+            color="primary"
+            label="Change display name"
+            :loading="isSavingDisplayName"
+            :disable="isSavingDisplayName"
+          />
+        </q-form>
+      </q-card-section>
+    </q-card>
+
+    <q-card flat bordered class="q-mt-md">
+      <q-card-section>
         <div class="text-subtitle1 text-weight-medium">Change email</div>
         <q-banner v-if="pendingEmail" dense rounded class="bg-blue-1 q-mt-sm">
           Changing to <strong>{{ pendingEmail }}</strong>. Click the confirmation link sent to
@@ -211,6 +246,34 @@ onMounted(async () => {
     $q.notify({ type: 'positive', message: `Email changed to ${authStore.user.email}` })
   }
 })
+
+const displayNameForm = ref(null)
+const newDisplayName = ref('')
+const displayNameError = ref('')
+const isSavingDisplayName = ref(false)
+
+async function handleChangeDisplayName() {
+  if (isSavingDisplayName.value) return
+  isSavingDisplayName.value = true
+  try {
+    const name = newDisplayName.value.trim()
+    await authStore.changeDisplayName(name)
+    newDisplayName.value = ''
+    await nextTick()
+    displayNameForm.value?.resetValidation()
+    $q.notify({ type: 'positive', message: `Display name changed to ${name}` })
+  } catch (error) {
+    // A rejected name (taken, too short) goes under the field; anything
+    // else, including Postgrest errors with their own codes, is a toast.
+    if (error.code?.startsWith('display_name_')) {
+      displayNameError.value = error.message
+    } else {
+      $q.notify({ type: 'negative', message: `Could not change display name: ${errorText(error)}` })
+    }
+  } finally {
+    isSavingDisplayName.value = false
+  }
+}
 
 const emailForm = ref(null)
 const newEmail = ref('')

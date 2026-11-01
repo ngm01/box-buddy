@@ -36,9 +36,10 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       names, rename one box in each group in the app and run it again. Then
       try creating "garage" next to "Garage": the name field should say
       it's taken.
-- [ ] **Username changes** (after stable-ID QR). Edit on the Account page,
-      checked for uniqueness, with a warning that old `/boxes/...` links and
-      bookmarks stop working. No redirect table.
+- [ ] **[You: Supabase]** Apply `202610310003_change_display_name.sql`
+      (after the short-id migration). Then change your display name on the
+      Account page: the header greeting, new boxes and box links should all
+      use the new name, and an old `/b/...` label should still open its box.
 - [ ] **Label size presets.** Small / Medium / Large, each matched to a
       common stock (e.g. Avery 5160 63.5×38.1mm, Avery 5163 2×4in, 4×6in
       shipping label for bins read from a distance). The QR-only size scales
@@ -279,6 +280,11 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] Username changes on the Account page (migration `202610310003`
+      still to apply, see above). `change_display_name` updates
+      `profiles`, every `boxes.display_name` and the auth metadata in one
+      transaction; the app then refreshes its session. The form warns that
+      bookmarked `/boxes/<name>/...` links break; labels don't. 2026-10-31.
 - [x] Box names are unique per owner ignoring case (migration
       `202610310002` still to apply, see above). The app's pre-check stays
       exact; the new index catches case-only clashes and the form shows
