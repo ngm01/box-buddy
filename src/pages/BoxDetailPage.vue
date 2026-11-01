@@ -179,11 +179,6 @@
               :error-message="nameError || undefined"
               @update:model-value="nameError = ''"
             />
-            <q-banner v-if="isRenaming" dense rounded class="bg-orange-1 text-orange-10">
-              <template #avatar><q-icon name="warning" color="orange-8" /></template>
-              Renaming changes this box's link. Labels already printed for it will stop
-              opening it, so print a new label after you save.
-            </q-banner>
             <q-input v-model="boxDraft.description" label="Description" type="textarea" filled autogrow />
             <div>
               <div class="text-caption text-grey-7 q-mb-sm">Access level</div>
@@ -374,7 +369,7 @@ import { useBoxesStore } from 'src/stores/boxes.store'
 import { useItemsStore } from 'src/stores/items.store'
 import { useAuthStore } from 'src/stores/auth.store'
 import { supabase } from 'src/utils/supabase'
-import { getBoxPath, getBoxQrValue } from 'src/utils/boxQr'
+import { getBoxPath } from 'src/utils/boxQr'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -404,11 +399,6 @@ const itemSearch = ref('')
 // may change them (the database rejects or silently ignores anyone else).
 const isOwner = computed(() => !!box.value && box.value.user_id === authStore.user?.id)
 
-// A box's URL, and so its printed QR label, is built from its name.
-const isRenaming = computed(() => {
-  const name = boxDraft.value.name?.trim()
-  return isEditing.value && !!box.value && !!name && name !== box.value.name
-})
 let itemSearchDebounce = null
 
 const editItemDialog = ref(false)
@@ -533,28 +523,13 @@ const updateBox = async () => {
       description: boxDraft.value.description,
       access_level: boxDraft.value.access_level,
       tags: boxDraft.value.tags,
-      // The box URL is built from its name, so keep the stored one in step.
-      ...(renamed ? { qr_code_url: getBoxQrValue({ ...box.value, name }) } : {}),
     })
     isEditing.value = false
     if (renamed) {
-      $q.notify({
-        type: 'positive',
-        message: 'Box renamed. Print a new label: the old one no longer opens this box.',
-        timeout: 10000,
-        actions: [
-          {
-            label: 'Print new label',
-            color: 'white',
-            // The page reloads at the new URL, so the dialog may not be mounted yet.
-            handler: () => {
-              if (qrCodeDialog.value) qrCodeDialog.value.isOpen = true
-            },
-          },
-        ],
-      })
-      // The current URL names the old box, which no longer resolves; the
-      // route watcher reloads the page at the new one.
+      // Printed labels use the box's short id, so they still open it. The
+      // page URL names the old box, though; the route watcher reloads the
+      // page at the new one.
+      $q.notify({ type: 'positive', message: 'Box renamed' })
       await router.replace(getBoxPath(box.value.display_name, name))
     } else {
       $q.notify({ type: 'positive', message: 'Box updated' })

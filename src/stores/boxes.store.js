@@ -158,11 +158,22 @@ export const useBoxesStore = defineStore('boxes', () => {
     return access ?? { status_code: 404, box_id: null }
   }
 
+  // Resolves a label's short id the same way. Returns { status_code, box_id,
+  // display_name, box_name }; the names are set only on 200.
+  const getBoxByShortId = async (shortId) => {
+    const { data, error } = await supabase.rpc('get_box_by_short_id', { p_short_id: shortId })
+
+    if (error) throw error
+
+    const access = Array.isArray(data) ? data[0] : data
+    return access ?? { status_code: 404, box_id: null }
+  }
+
   const reset = () => {
     // Drop any fetch still in flight, so it can't refill the list after sign-out.
     latestFetch++
     boxes.value = []
   }
 
-  return { boxes, fetchBoxes, createBox, updateBox, deleteBox, getBoxAccessStatus, reset }
+  return { boxes, fetchBoxes, createBox, updateBox, deleteBox, getBoxAccessStatus, getBoxByShortId, reset }
 })

@@ -19,7 +19,7 @@ function getTargetRouteFromDeepLink(urlString) {
     const incomingUrl = new URL(urlString)
     const incomingPath = incomingUrl.pathname
 
-    if (incomingPath.startsWith('/boxes/')) {
+    if (incomingPath.startsWith('/boxes/') || incomingPath.startsWith('/b/')) {
       return incomingPath
     }
 

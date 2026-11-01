@@ -10,6 +10,11 @@ const routes = [
         component: () => import('src/pages/BoxDetailPage.vue'),
       },
       {
+        // Printed QR labels (see getBoxQrValue); forwards to the box's page.
+        path: '/b/:short_id',
+        component: () => import('src/pages/BoxShortLinkPage.vue'),
+      },
+      {
         path: '/account',
         component: () => import('src/pages/AccountPage.vue'),
         meta: { title: 'Account' },

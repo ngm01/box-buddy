@@ -76,6 +76,7 @@ import jsQR from 'jsqr'
 import MessageDialog from 'src/components/MessageDialog.vue'
 import { useBoxesStore } from 'src/stores/boxes.store'
 import { parseBoxQrUrl } from 'src/utils/boxQrUrl'
+import { getBoxPath } from 'src/utils/boxQr'
 import { goBackOr } from 'src/utils/navigation'
 
 // Frames are downscaled to this long edge before decoding; plenty for a label
@@ -245,7 +246,9 @@ async function handleCode(text) {
 
   let access
   try {
-    access = await boxesStore.getBoxAccessStatus(parsed.displayName, parsed.boxName)
+    access = parsed.shortId
+      ? await boxesStore.getBoxByShortId(parsed.shortId)
+      : await boxesStore.getBoxAccessStatus(parsed.displayName, parsed.boxName)
   } catch (err) {
     console.error('Unable to resolve scanned box', err)
     rejectCode(text, ERRORS.network)
@@ -263,7 +266,14 @@ async function handleCode(text) {
     return
   }
 
-  foundBox.value = parsed
+  // A short-id label only names its box once resolved; open the box's page
+  // directly rather than going through the /b/ redirect.
+  foundBox.value = parsed.shortId
+    ? {
+        boxName: access.box_name,
+        path: getBoxPath(access.display_name, access.box_name),
+      }
+    : parsed
   state.value = 'found'
 }
 

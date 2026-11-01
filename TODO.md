@@ -24,16 +24,13 @@ Reference docs (not task lists): `docs/payments-flow.md`,
 All **[Claude]** unless tagged; migrations need **[You: Supabase]** to apply,
 Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
 
-- [ ] **Stable box-ID QR codes.** Codes encode
-      `https://boxbuddy.io/b/<short-id>`, which resolves to
-      `/boxes/:displayName/:boxName`. Needs: a `/b/:id` route, an RLS-safe
-      lookup by id that returns the same 200/403/404 as
-      `get_box_access_status` (unauthenticated → login → back), and
-      `getBoxQrValue` switched to the id form, always on the canonical apex
-      whatever environment made the code. Old `/boxes/...` URLs keep working.
-      Already-printed test labels (localhost/dev origins) are just reprinted;
-      there's no compatibility work. Then drop the rename warning on boxes (see Done,
-      2026-10-28), since renames no longer break labels.
+- [ ] **[You: Supabase]** Apply `202610310001_box_short_id.sql` (adds
+      `boxes.short_id` and `get_box_by_short_id`). **Until it runs, the box
+      page and QR dialog still work but labels fall back to name URLs, and
+      `/b/...` links show "not found".** Then open a box's QR dialog, scan
+      the code with the in-app scanner, and open `/b/<id>` in a browser.
+      **[You: AWS]** Check that Amplify's SPA rewrite sends `/b/*` to
+      `index.html` (it should, if the rule is a catch-all).
 - [ ] **Case-insensitive box names.** Replace the `202610280001` unique index
       with one on `(user_id, lower(name))`. First query for existing
       collisions and resolve them. Box URLs keep `%20` for spaces (cosmetic
@@ -281,6 +278,13 @@ The apex doesn't respond yet, so none of these can run.
 
 ## Done
 
+- [x] Stable box-ID QR codes (code; migration still to apply, see above).
+      Labels encode `https://boxbuddy.io/b/<short_id>` on the canonical apex
+      from any deployment; `/b/:short_id` (`BoxShortLinkPage.vue`) resolves
+      via `get_box_by_short_id` (200/403/404, names only on 200) and
+      forwards to `/boxes/...`. The in-app scanner and the iOS
+      `appUrlOpen` handler accept both forms. The label's printed "ID:" is
+      the short id. Renames no longer warn about labels. 2026-10-31.
 - [x] Review list decided 2026-10-31; tasks are under "Decided features".
       Closed without work: **Long box lists** ("Create new box" moved to the
       top of `BoxListPage.vue`; location groups cover the rest),
