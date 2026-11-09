@@ -4,6 +4,7 @@
   "type": "module",
   "description": "POST /webhooks/revenuecat — grants credits after a native in-app purchase",
   "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1161.0",
     "@supabase/supabase-js": "^2.45.0"
   }
 }

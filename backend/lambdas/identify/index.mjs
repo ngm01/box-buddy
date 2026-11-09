@@ -1,16 +1,56 @@
-// identify.js
+// POST /identify — deployed as boxBuddyProxyOpenAI.
+// Fetches an uploaded scan image from S3, charges credits, and asks OpenAI to
+// identify the objects in it. Uses the AWS SDK that the Lambda runtime
+// provides, so the deployment package is this one file.
+//
+// Env vars:
+//   UPLOADS_BUCKET                 bucket the app uploads scan images to
+//   OPENAI_MODEL                   optional, defaults to gpt-4.1-mini
+//   SUPABASE_URL                   https://<project>.supabase.co
+//   SECRET_ID                      Secrets Manager secret, a JSON object holding:
+//     OPENAI_API_KEY               sk-...
+//     SUPABASE_SERVICE_ROLE_KEY    service role key (credit RPCs and ledger reads)
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
 
 const BUCKET = process.env.UPLOADS_BUCKET;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 const REGION = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION;
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim();
-const SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
 const CREDITS_PER_SCAN = 2;
+const REQUIRED_SECRETS = ["OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
+const SECRET_TTL_MS = 5 * 60 * 1000;
 
 const s3 = new S3Client({ region: REGION });
+const secretsClient = new SecretsManagerClient({ region: REGION });
+
+let cachedSecrets;
+
+// Reloads every 5 minutes so a rotated key reaches warm containers without a
+// redeploy. Failures aren't cached, so the next request tries again.
+async function getSecrets() {
+  if (cachedSecrets && Date.now() < cachedSecrets.expiresAt) return cachedSecrets.value;
+
+  const { SecretString } = await secretsClient.send(
+    new GetSecretValueCommand({ SecretId: process.env.SECRET_ID })
+  );
+  let parsed;
+  try {
+    parsed = JSON.parse(SecretString);
+  } catch {
+    // Not the parser's message: it quotes the input, which would log the secret.
+    throw new Error("Secret is not valid JSON");
+  }
+  const value = {};
+  for (const name of REQUIRED_SECRETS) {
+    value[name] = String(parsed[name] || "").trim();
+    if (!value[name]) throw new Error(`Secret is missing ${name}`);
+  }
+
+  cachedSecrets = { expiresAt: Date.now() + SECRET_TTL_MS, value };
+  return value;
+}
 
 function json(statusCode, body) {
   return {
@@ -34,25 +74,25 @@ function streamToBuffer(stream) {
   });
 }
 
-/**
- * Extract the user ID (sub) from a Bearer JWT without verifying the signature.
- * Verification is enforced by Supabase RLS on the frontend; here we just need
- * the sub to scope our service-role credit operations to the right user.
- */
-function extractUserId(event) {
+function bearerToken(event) {
   const authHeader =
     event?.headers?.authorization || event?.headers?.Authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-  if (!token) return null;
+  return authHeader.replace(/^Bearer\s+/i, "").trim();
+}
 
-  try {
-    const payload = JSON.parse(
-      Buffer.from(token.split(".")[1], "base64url").toString("utf8")
-    );
-    return payload?.sub ?? null;
-  } catch {
-    return null;
-  }
+/**
+ * Return the caller's user id, or null if Supabase rejects the token.
+ * Checked with Supabase Auth, not decoded locally: the credit calls below use
+ * the service role key, which bypasses RLS, so a forged token's sub would
+ * otherwise be charged.
+ */
+async function verifyUserId(serviceKey, token) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: serviceKey, authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return null;
+  const user = await res.json().catch(() => null);
+  return user?.id ?? null;
 }
 
 /**
@@ -60,13 +100,13 @@ function extractUserId(event) {
  * Returns the scalar return value of the function.
  * Throws on non-2xx with err.status and err.detail attached.
  */
-async function supabaseRpc(fn, params) {
+async function supabaseRpc(serviceKey, fn, params) {
   const url = `${SUPABASE_URL}/rest/v1/rpc/${fn}`;
   const res = await fetch(url, {
     method: "POST",
     headers: {
-      apikey: SERVICE_ROLE_KEY,
-      authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+      apikey: serviceKey,
+      authorization: `Bearer ${serviceKey}`,
       "content-type": "application/json",
     },
     body: JSON.stringify(params),
@@ -92,7 +132,7 @@ async function supabaseRpc(fn, params) {
  * Used to validate freeRetry claims — if a prior transaction exists the retry
  * is legitimate; if not, we treat it as a normal billable call.
  */
-async function priorTransactionExists(userId, key) {
+async function priorTransactionExists(serviceKey, userId, key) {
   const url =
     `${SUPABASE_URL}/rest/v1/credit_transactions` +
     `?user_id=eq.${encodeURIComponent(userId)}` +
@@ -103,8 +143,8 @@ async function priorTransactionExists(userId, key) {
   const res = await fetch(url, {
     method: "GET",
     headers: {
-      apikey: SERVICE_ROLE_KEY,
-      authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+      apikey: serviceKey,
+      authorization: `Bearer ${serviceKey}`,
       "content-type": "application/json",
     },
   });
@@ -120,20 +160,34 @@ export const handler = async (event) => {
 
     // ── Env var guards ──────────────────────────────────────────────────────
     if (!BUCKET)          return json(500, { error: "UPLOADS_BUCKET is not set" });
-    if (!OPENAI_API_KEY)  return json(500, { error: "OPENAI_API_KEY is not set" });
     if (!SUPABASE_URL)    return json(500, { error: "SUPABASE_URL is not set" });
-    if (!SERVICE_ROLE_KEY) return json(500, { error: "SUPABASE_SERVICE_ROLE_KEY is not set" });
+
+    const token = bearerToken(event);
+    if (!token) return json(401, { error: "Missing or invalid Authorization header" });
+
+    let secrets;
+    try {
+      secrets = await getSecrets();
+    } catch (err) {
+      console.error("Failed to load secrets:", err.message);
+      return json(500, { error: "Server configuration error" });
+    }
+    const serviceKey = secrets.SUPABASE_SERVICE_ROLE_KEY;
 
     // ── Parse request ───────────────────────────────────────────────────────
     const rawBody = event?.body || "";
     const body = typeof rawBody === "string" ? JSON.parse(rawBody) : rawBody;
-    const { key, freeRetry } = body || {};
+    const { key } = body || {};
+    let { freeRetry } = body || {};
 
     if (!key || typeof key !== "string") return json(400, { error: "key is required" });
 
     // ── Auth ────────────────────────────────────────────────────────────────
-    const userId = extractUserId(event);
+    const userId = await verifyUserId(serviceKey, token);
     if (!userId) return json(401, { error: "Missing or invalid Authorization header" });
+
+    // /uploads/presign puts every upload under the uploader's id.
+    if (!key.startsWith(`${userId}/`)) return json(403, { error: "Not your upload" });
 
     // ── 1) Credit guard ─────────────────────────────────────────────────────
     let creditsRemaining;
@@ -142,7 +196,7 @@ export const handler = async (event) => {
       // Validate the retry claim: a prior transaction for this key must exist.
       // If it doesn't, the caller is trying to abuse the freeRetry flag — fall
       // through to normal deduction instead of blocking them entirely.
-      const isLegitimateRetry = await priorTransactionExists(userId, key);
+      const isLegitimateRetry = await priorTransactionExists(serviceKey, userId, key);
 
       if (isLegitimateRetry) {
         console.log(`freeRetry validated for user ${userId}, key ${key} — skipping deduction`);
@@ -156,7 +210,7 @@ export const handler = async (event) => {
 
     if (freeRetry !== true) {
       try {
-        creditsRemaining = await supabaseRpc("deduct_credits", {
+        creditsRemaining = await supabaseRpc(serviceKey, "deduct_credits", {
           p_user_id: userId,
           p_amount:  CREDITS_PER_SCAN,
           p_reason:  "identify",
@@ -199,7 +253,7 @@ export const handler = async (event) => {
     const res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
+        Authorization: `Bearer ${secrets.OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

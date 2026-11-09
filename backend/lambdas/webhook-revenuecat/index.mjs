@@ -4,18 +4,16 @@
 // grant_purchased_credits(), keyed on the store transaction id.
 //
 // Env vars:
-//   REVENUECAT_WEBHOOK_AUTH_TOKEN  exact Authorization header value configured
-//                                  in the RevenueCat dashboard (recommend
-//                                  "Bearer <long random string>")
-//   SUPABASE_URL                   https://<project>.supabase.co
-//   SUPABASE_SERVICE_ROLE_KEY      service role key (required to call the grant RPC)
+//   SUPABASE_URL                     https://<project>.supabase.co
+//   SECRET_ID                        Secrets Manager secret, a JSON object holding:
+//     REVENUECAT_WEBHOOK_AUTH_TOKEN  exact Authorization header value configured
+//                                    in the RevenueCat dashboard (recommend
+//                                    "Bearer <long random string>")
+//     SUPABASE_SERVICE_ROLE_KEY      service role key (required to call the grant RPC)
 
 import { timingSafeEqual } from 'node:crypto'
+import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager'
 import { createClient } from '@supabase/supabase-js'
-
-const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
-  auth: { persistSession: false },
-})
 
 // Product ids must match src/constants/credits.js and the store products.
 const PRODUCT_CREDITS = {
@@ -32,6 +30,42 @@ const safeEqual = (a, b) => {
   return bufA.length === bufB.length && timingSafeEqual(bufA, bufB)
 }
 
+const REQUIRED_SECRETS = ['REVENUECAT_WEBHOOK_AUTH_TOKEN', 'SUPABASE_SERVICE_ROLE_KEY']
+
+const secretsClient = new SecretsManagerClient({})
+const SECRET_TTL_MS = 5 * 60 * 1000
+
+let cached
+
+// Reloads every 5 minutes so a rotated key reaches warm containers without a
+// redeploy. Failures aren't cached, so the next request tries again.
+const getClients = async () => {
+  if (cached && Date.now() < cached.expiresAt) return cached.clients
+
+  const { SecretString } = await secretsClient.send(
+    new GetSecretValueCommand({ SecretId: process.env.SECRET_ID }),
+  )
+  let secrets
+  try {
+    secrets = JSON.parse(SecretString)
+  } catch {
+    // Not the parser's message: it quotes the input, which would log the secret.
+    throw new Error('Secret is not valid JSON')
+  }
+  for (const key of REQUIRED_SECRETS) {
+    if (!secrets[key]) throw new Error(`Secret is missing ${key}`)
+  }
+
+  const clients = {
+    authToken: secrets.REVENUECAT_WEBHOOK_AUTH_TOKEN,
+    supabaseAdmin: createClient(process.env.SUPABASE_URL, secrets.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false },
+    }),
+  }
+  cached = { expiresAt: Date.now() + SECRET_TTL_MS, clients }
+  return clients
+}
+
 const response = (statusCode, body) => ({
   statusCode,
   headers: { 'Content-Type': 'application/json' },
@@ -40,7 +74,17 @@ const response = (statusCode, body) => ({
 
 export const handler = async (event) => {
   const authHeader = event.headers?.authorization || event.headers?.Authorization
-  if (!process.env.REVENUECAT_WEBHOOK_AUTH_TOKEN || !safeEqual(authHeader, process.env.REVENUECAT_WEBHOOK_AUTH_TOKEN)) {
+  if (!authHeader) return response(401, { error: 'Unauthorized' })
+
+  let clients
+  try {
+    clients = await getClients()
+  } catch (err) {
+    console.error('Failed to load secrets:', err.message)
+    return response(500, { error: 'Server configuration error' })
+  }
+
+  if (!safeEqual(authHeader, clients.authToken)) {
     return response(401, { error: 'Unauthorized' })
   }
 
@@ -80,7 +124,7 @@ export const handler = async (event) => {
   const referenceId = `rc:${rcEvent.transaction_id || rcEvent.id}`
 
   try {
-    const { data, error } = await supabaseAdmin.rpc('grant_purchased_credits', {
+    const { data, error } = await clients.supabaseAdmin.rpc('grant_purchased_credits', {
       p_user_id: userId,
       p_credits: credits,
       p_reference_id: referenceId,

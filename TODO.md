@@ -59,6 +59,204 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       last. **[Claude]** Not yet checked in a browser; the app works without
       the migration (location is only sent when set or changed).
 
+## AWS access and secrets (in progress, started 2026-11-01)
+
+Stop using root, and move Lambda secrets to Secrets Manager **before** Claude
+gets AWS access. Reading a Lambda's code or config also returns its env vars
+in plaintext, so read-only access alone would expose them. About 1-2 hours in
+total; Secrets Manager costs about $0.40 per secret per month.
+
+Done so far: IAM Identity Center enabled in `us-east-2`, your user created.
+Copy the access portal URL from Identity Center → Settings for step 8.
+
+**Three users, one permission set each.** An `aws sso login` token works for
+every role assigned to that user, not just the profile that logged in. If one
+user held all three, a read-only login could also get admin credentials.
+
+- [x] **[You: AWS]** 1. In Identity Center, create three permission sets
+      (policies below), plus two more users, `claude-readonly` and
+      `claude-deploy`, each with its own email and MFA. Assign one permission
+      set per user on account `792376172274`. Then sign in through the access
+      portal as yourself.
+      - You → `boxbuddy-admin`: `AdministratorAccess`, 1-hour session. Console
+        only; never run `aws sso login` as this user on this Mac. Replaces
+        root for this setup.
+      - `claude-readonly` → `boxbuddy-readonly`: `ReadOnlyAccess` + its inline
+        policy, 8-hour session.
+      - `claude-deploy` → `boxbuddy-deploy`: `ReadOnlyAccess` + its inline
+        policy, 1-hour session.
+- [x] **[You: AWS]** 2. Give Claude these, **names only, never values**:
+      - env var names on every Lambda (Configuration → Environment variables)
+      - env var names on every Amplify branch, and whether `SUPABASE_KEY` is
+        the anon key (read-only access can see these values)
+      - the prod uploads bucket's name (the policies assume `boxbuddy-uploads*`)
+      - the `/identify` code, plus the code of any other Lambda that isn't in
+        the repo and holds a secret
+- [x] **[Claude]** 3. Change the Lambdas to read secrets from Secrets Manager,
+      and write a policy limiting each Lambda to its own secret. Repo only.
+      Done for all four Lambdas with secrets, including `/identify`, now in
+      `backend/lambdas/identify/` (`backend/lambdas/README.md` → Secrets;
+      policies in `backend/lambdas/secret-policies/`). Tested against local
+      fakes only. None of them log a secret. Amplify's `SUPABASE_KEY` is the
+      legacy anon key; buckets are `boxbuddy-uploads-dev` and
+      `boxbuddy-uploads-prod`, so the `boxbuddy-uploads*` policy blocks apply.
+- [ ] **[You: AWS]** 4. Create one secret per Lambda, named
+      `boxbuddy/<function name>` in the Lambda's region, as JSON with the keys
+      below. Attach the policies to their execution roles, set `SECRET_ID` to
+      the secret's name, and deploy the new code. There's no fallback to the
+      old env vars, so a Lambda returns 500 until its secret and policy are in
+      place. Do webhooks at a quiet time; Stripe retries on 500.
+      - `boxBuddyPaymentsCheckout`: `STRIPE_SECRET_KEY`
+      - `webhookStripe`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+        `SUPABASE_SERVICE_ROLE_KEY`
+      - `webhook-revenuecat`: `REVENUECAT_WEBHOOK_AUTH_TOKEN`,
+        `SUPABASE_SERVICE_ROLE_KEY`
+      - `boxBuddyProxyOpenAI` (`/identify`): `OPENAI_API_KEY`,
+        `SUPABASE_SERVICE_ROLE_KEY`
+      URLs, price ids, `OPENAI_MODEL`, `UPLOADS_BUCKET` and the Supabase anon
+      key can stay as env vars. `boxBuddyUploads`, `BoxBuddyProxyAuth` and
+      `boxBuddyProxySupabase` hold no secrets (both proxies'
+      `SUPABASE_API_KEY` is the legacy anon key, checked 2026-11-08). All seven
+      Lambdas are in `us-east-2` (listed 2026-11-08); `payments-checkout` wasn't
+      among them.
+- [ ] **[You: AWS]** 4b. In the `boxbuddy-deploy` permission set, replace the
+      inline policy with the updated one below, then choose **Update** on the
+      permission set. The old `boxBuddy*` pattern missed `BoxBuddyProxyAuth`
+      (capital B). Do this before step 8.
+- [ ] **[You + Claude]** 5. Test checkout, the Stripe webhook, the RevenueCat
+      webhook and a scan.
+- [ ] **[You: AWS]** 6. Delete the secret env vars, plus any old published
+      Lambda versions, because those keep their own copies.
+- [ ] **[You]** 7. Replace the Stripe, Supabase, RevenueCat and OpenAI keys,
+      then update the secrets. Earlier root sessions could read the old ones.
+      Ask Claude for the Supabase steps first: replacing the wrong key type
+      can also break the app's anon key.
+- [ ] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
+      (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
+      separate SSO session for each. Approve each login in a private window,
+      because your normal browser is signed in as you. Then run `aws logout`
+      and remove the five root profiles (`default`, `boxbuddy`,
+      `boxBuddyProxyOpenAI`, `boxBuddyStripe`, `webhook-revenuecat`), and set
+      `AWS_PROFILE=boxbuddy-readonly` for Claude's sessions. Stay logged out
+      of `claude-deploy` except for approved deploys: it could deploy code
+      that reads a secret when it runs. `aws sso logout` clears every cached
+      token, so log `claude-readonly` back in afterwards.
+- [ ] **[Claude]** 9. Confirm the split works: with the `claude-readonly`
+      token, try to get `boxbuddy-deploy` credentials (should fail), then
+      check that `boxbuddy-readonly` can't read a secret value or a scan image.
+
+After this, T33 and other key swaps update the secrets, not Lambda env vars.
+
+**Policies** (drafted, not yet tested in AWS). Resource names come from the
+repo. `boxbuddy-uploads*` assumes the prod bucket follows the dev bucket's
+naming; if it doesn't, its block on scan images and its S3 settings won't
+apply. DNS and IAM changes are deliberately left out of `boxbuddy-deploy`.
+
+`boxbuddy-readonly` inline policy:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenySecretValues",
+      "Effect": "Deny",
+      "Action": [
+        "secretsmanager:GetSecretValue",
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath",
+        "ssm:GetParameterHistory",
+        "kms:Decrypt"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyUserUploads",
+      "Effect": "Deny",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+      "Resource": "arn:aws:s3:::boxbuddy-uploads*/*"
+    }
+  ]
+}
+```
+
+`boxbuddy-deploy` inline policy:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenySecretValues",
+      "Effect": "Deny",
+      "Action": [
+        "secretsmanager:GetSecretValue",
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath",
+        "ssm:GetParameterHistory",
+        "kms:Decrypt"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyUserUploads",
+      "Effect": "Deny",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+      "Resource": "arn:aws:s3:::boxbuddy-uploads*/*"
+    },
+    {
+      "Sid": "DenyAmplifyDeletes",
+      "Effect": "Deny",
+      "Action": ["amplify:DeleteApp", "amplify:DeleteBranch"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DeployLambdas",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:lambda:us-east-2:792376172274:function:BoxBuddyProxyAuth",
+        "arn:aws:lambda:us-east-2:792376172274:function:boxBuddyProxySupabase",
+        "arn:aws:lambda:us-east-2:792376172274:function:boxBuddyProxyOpenAI",
+        "arn:aws:lambda:us-east-2:792376172274:function:boxBuddyPaymentsCheckout",
+        "arn:aws:lambda:us-east-2:792376172274:function:boxBuddyUploads",
+        "arn:aws:lambda:us-east-2:792376172274:function:webhookStripe",
+        "arn:aws:lambda:us-east-2:792376172274:function:webhook-revenuecat"
+      ]
+    },
+    {
+      "Sid": "DeleteStubLambda",
+      "Effect": "Allow",
+      "Action": "lambda:DeleteFunction",
+      "Resource": "arn:aws:lambda:*:792376172274:function:payments-checkout"
+    },
+    {
+      "Sid": "DeleteDeadApiRoute",
+      "Effect": "Allow",
+      "Action": "apigateway:DELETE",
+      "Resource": "arn:aws:apigateway:*::/apis/*/routes/*"
+    },
+    {
+      "Sid": "UploadsBucketSettings",
+      "Effect": "Allow",
+      "Action": ["s3:PutLifecycleConfiguration", "s3:PutBucketCORS"],
+      "Resource": "arn:aws:s3:::boxbuddy-uploads*"
+    },
+    {
+      "Sid": "ManageAmplify",
+      "Effect": "Allow",
+      "Action": "amplify:*",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
 ## 1. MVP gaps in the app
 
 - [ ] **[You: Supabase/email provider] + [Claude]** Send auth emails
@@ -80,8 +278,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
 **P1: launch readiness**
 
 - [ ] `webhook-revenuecat`: create the Supabase client on first use, so a
-      request without auth gets 401 instead of 500. Details and your
-      CloudWatch step are in §4.
+      request without auth gets 401 instead of 500. **Code done** with the
+      Secrets Manager change, not deployed. Details and your CloudWatch step
+      are in §4.
 - [ ] `boxBuddyPaymentsCheckout`: take the return origin from the request
       and check it against an allowlist (apex, dev, localhost), falling back
       to `WEB_APP_URL`, so one deploy serves dev and prod. Deploying it is
@@ -141,10 +340,28 @@ to apply. P0 (user-facing bugs) is done; see Done.
       user read public boxes. Unless the `/boxes/` API Gateway route adds a
       filter, those boxes show up. To test, make a public box as one user,
       then sign in as another. If it appears, **[Claude]** adds the filter.
-- [ ] **[You: AWS]** Check that `/identify` enforces `freeRetry` on the
-      server. The app sends `freeRetry: true` when retrying a failed photo. If
-      the Lambda trusts that flag without checking that the photo was already
-      charged, anyone can get free scans by sending it.
+- [ ] **[You: AWS]** Deploy the `/identify` fix (code done 2026-11-08,
+      in `backend/lambdas/identify/`, with the step 4 secrets change). The
+      deployed version decodes the JWT without checking it, and
+      `POST /identify` has no API Gateway authorizer, so anyone could forge a
+      token to spend another user's credits. It now checks the token with
+      Supabase Auth first. It also crashed with 500 when `freeRetry` was
+      sent for an image that had no charge (a `const` was reassigned); that
+      case is now billed normally.
+- [ ] **[You: AWS]** Deploy the `/uploads/presign` fix **before** the
+      `/identify` one (code done 2026-11-08, in `backend/lambdas/uploads/`).
+      The deployed presign has no auth at all (no authorizer either, so anyone
+      can upload to the bucket) and puts every upload under `anon/`. It now
+      checks the token with Supabase and puts uploads under the user's id;
+      `/identify` returns 403 for a key under anyone else's id, including old
+      `anon/` keys. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the legacy
+      anon key) to `boxBuddyUploads`' env vars, then deploy `index.mjs`.
+      Presigned PUTs can't cap file size; the 1-day lifecycle rule above
+      limits what an abusive upload costs.
+- [ ] `freeRetry` is otherwise enforced: it's free only when an `identify`
+      charge for the same user and key exists, so retries of an
+      already-charged image are free without limit. Low risk, because it's
+      the same image.
 - [ ] **[You: Supabase + AWS]** Commit the backend source that only lives in
       the dashboards, so it can be reviewed and tested like the rest:
       - the base schema for `boxes`, `items`, `user_credits` and
@@ -268,7 +485,8 @@ The apex doesn't respond yet, so none of these can run.
       ```
       Keep `feat/coming-soon-landing` until PR #34 merges.
 - [ ] **[You: AWS]** Stop using the root account for the CLI. `aws login`
-      currently signs in as `arn:aws:iam::792376172274:root`.
+      currently signs in as `arn:aws:iam::792376172274:root`. Steps are in
+      "AWS access and secrets".
 
 ## 8. Later: Android
 

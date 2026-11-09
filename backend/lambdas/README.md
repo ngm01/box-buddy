@@ -17,6 +17,8 @@ pasted/zipped into its Lambda without extra files.
 | `payments-checkout/` | `boxBuddyPaymentsCheckout` | `POST /payments/checkout`  | Creates a Stripe Checkout Session       |
 | `webhook-stripe/`    | `webhookStripe`            | `POST /payments/webhook`   | Grants credits on paid checkout         |
 | `webhook-revenuecat/`| `webhook-revenuecat`       | `POST /webhooks/revenuecat`| Grants credits on native IAP — **route not yet integrated** |
+| `identify/`          | `boxBuddyProxyOpenAI`      | `POST /identify`           | Charges credits and identifies objects in a scan |
+| `uploads/`           | `boxBuddyUploads`          | `POST /uploads/presign`    | Issues a presigned S3 upload URL for a scan |
 
 `POST /webhooks/stripe` also exists in API Gateway but has no integration and
 returns 404; it is not the Stripe webhook. Open deploy work is in `TODO.md`;
@@ -24,9 +26,11 @@ the T17 route history is in `docs/archive/payments-todo.md`.
 
 Runtime: Node.js 20.x. Dependencies per function (install & zip, or use a layer):
 
-- `payments-checkout`: `stripe`, `@supabase/supabase-js`
-- `webhook-stripe`: `stripe`, `@supabase/supabase-js`
-- `webhook-revenuecat`: `@supabase/supabase-js`
+- `payments-checkout`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
+- `webhook-stripe`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
+- `webhook-revenuecat`: `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
+- `identify`, `uploads`: none to install; they use the AWS SDK built into the
+  Lambda runtime, so deploy `index.mjs` on its own
 
 ## Prerequisite
 
@@ -40,16 +44,31 @@ appearing.
 
 Each `index.mjs` header lists its exact env vars. Summary:
 
-- All three: `SUPABASE_URL`
-- Both webhooks: `SUPABASE_SERVICE_ROLE_KEY` (required to call the grant RPC;
-  never expose this key to the frontend, and don't set it on functions that
-  don't need it)
+- All payment functions and `identify`: `SUPABASE_URL`, `SECRET_ID`
+- `identify`, `uploads`: `UPLOADS_BUCKET`; `identify` also takes `OPENAI_MODEL`
+- `uploads`: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (token check only)
 - `payments-checkout`: `SUPABASE_ANON_KEY` (JWT verification only — deliberately
   **not** the service role key, to keep this internet-facing function
-  least-privileged), `STRIPE_SECRET_KEY`, `WEB_APP_URL`,
-  `STRIPE_PRICE_CREDITS_50/200/600`
-- `webhook-stripe`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
-- `webhook-revenuecat`: `REVENUECAT_WEBHOOK_AUTH_TOKEN`
+  least-privileged), `WEB_APP_URL`, `STRIPE_PRICE_CREDITS_50/200/600`
+
+## Secrets
+
+Secret values live in Secrets Manager, never in env vars. Each function has its
+own secret, named `boxbuddy/<deployed name>`, in the same region as the
+function. `SECRET_ID` holds that name. The value is a JSON object:
+
+- `boxbuddy/boxBuddyPaymentsCheckout`: `STRIPE_SECRET_KEY`
+- `boxbuddy/webhookStripe`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+  `SUPABASE_SERVICE_ROLE_KEY` (required to call the grant RPC; never expose this
+  key to the frontend)
+- `boxbuddy/webhook-revenuecat`: `REVENUECAT_WEBHOOK_AUTH_TOKEN`,
+  `SUPABASE_SERVICE_ROLE_KEY`
+- `boxbuddy/boxBuddyProxyOpenAI`: `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+
+`secret-policies/` has one IAM policy per function, limiting its execution role
+to its own secret. They assume the default `aws/secretsmanager` KMS key; a
+customer-managed key would also need `kms:Decrypt`. A rotated value reaches
+running functions within 5 minutes, with no redeploy.
 
 ## Gotchas
 
@@ -70,13 +89,13 @@ Each `index.mjs` header lists its exact env vars. Summary:
 $34.99 → price ids into `payments-checkout` env; webhook endpoint
 `https://api.boxbuddy.io/payments/webhook` subscribed to
 `checkout.session.completed` + `checkout.session.async_payment_succeeded` →
-signing secret into `webhook-stripe` env.
+signing secret into the `boxbuddy/webhookStripe` secret.
 
 **RevenueCat**: project + Apple app config; add the 3 products; public Apple
 API key → frontend `.env.local` as `REVENUECAT_APPLE_API_KEY`; webhook URL
 `https://api.boxbuddy.io/webhooks/revenuecat` with an Authorization header
-value (e.g. `Bearer <long random string>`) → `webhook-revenuecat` env as
-`REVENUECAT_WEBHOOK_AUTH_TOKEN` (exact string match).
+value (e.g. `Bearer <long random string>`) → the `boxbuddy/webhook-revenuecat`
+secret as `REVENUECAT_WEBHOOK_AUTH_TOKEN` (exact string match).
 
 **App Store Connect**: Paid Apps agreement + banking/tax complete (sandbox
 products won't load otherwise); 3 **Consumable** IAPs with ids exactly
