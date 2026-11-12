@@ -1,7 +1,7 @@
 # Box Buddy TODO
 
 _The single live task list. Verified against the code, git, AWS and the live
-endpoints on 2026-10-17; updated 2026-10-28. It replaces `TASKS.md`, `docs/payments-todo.md`,
+endpoints on 2026-10-17; updated 2026-11-12. It replaces `TASKS.md`, `docs/payments-todo.md`,
 `docs/deep-links-todo.md` and `docs/handoff.md`, which are now in
 `docs/archive/`._
 
@@ -66,8 +66,11 @@ gets AWS access. Reading a Lambda's code or config also returns its env vars
 in plaintext, so read-only access alone would expose them. About 1-2 hours in
 total; Secrets Manager costs about $0.40 per secret per month.
 
-Done so far: IAM Identity Center enabled in `us-east-2`, your user created.
-Copy the access portal URL from Identity Center → Settings for step 8.
+**Where we are (2026-11-12):** steps 1-3 done. Step 4 is half done: the four
+secrets exist and each execution role has its `read-own-secret` inline policy.
+Next is 4.3, deploying `boxBuddyUploads`. Sign in through the access portal
+(Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
+Identity Center → Settings for step 8.
 
 **Three users, one permission set each.** An `aws sso login` token works for
 every role assigned to that user, not just the profile that logged in. If one
@@ -100,12 +103,27 @@ user held all three, a read-only login could also get admin credentials.
       fakes only. None of them log a secret. Amplify's `SUPABASE_KEY` is the
       legacy anon key; buckets are `boxbuddy-uploads-dev` and
       `boxbuddy-uploads-prod`, so the `boxbuddy-uploads*` policy blocks apply.
-- [ ] **[You: AWS]** 4. Create one secret per Lambda, named
-      `boxbuddy/<function name>` in the Lambda's region, as JSON with the keys
-      below. Attach the policies to their execution roles, set `SECRET_ID` to
-      the secret's name, and deploy the new code. There's no fallback to the
-      old env vars, so a Lambda returns 500 until its secret and policy are in
-      place. Do webhooks at a quiet time; Stripe retries on 500.
+- [ ] **[You: AWS]** 4. Move the secrets and deploy the new code, in four
+      parts. There's no fallback to the old env vars, so a Lambda returns 500
+      until its secret, policy and `SECRET_ID` are all in place.
+      - [x] 4.1 Create one secret per Lambda, named `boxbuddy/<function name>`
+        in `us-east-2`, as JSON with the keys below. Done 2026-11-12.
+      - [x] 4.2 On each of the four execution roles (Lambda → Configuration →
+        Permissions → role name), add an inline policy named `read-own-secret`
+        from `backend/lambdas/secret-policies/<function>.json`. Done
+        2026-11-12.
+      - [ ] 4.3 `boxBuddyUploads` first: add the env vars `SUPABASE_URL` and
+        `SUPABASE_ANON_KEY` (copy both from `BoxBuddyProxyAuth`), paste
+        `backend/lambdas/uploads/index.mjs` into the Code tab, **Deploy**,
+        then do one scan in the app. It must go before `/identify`, which
+        rejects keys not under the caller's user id.
+      - [ ] 4.4 For each of the four Lambdas below, set `SECRET_ID` to its
+        secret's name and deploy the new code. `boxBuddyProxyOpenAI` is
+        `backend/lambdas/identify/index.mjs` alone; the three payment Lambdas
+        need zips with `node_modules` (Claude builds them). Do the webhooks at
+        a quiet time; Stripe retries on 500.
+
+      Secret keys per Lambda:
       - `boxBuddyPaymentsCheckout`: `STRIPE_SECRET_KEY`
       - `webhookStripe`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
         `SUPABASE_SERVICE_ROLE_KEY`
@@ -113,6 +131,7 @@ user held all three, a read-only login could also get admin credentials.
         `SUPABASE_SERVICE_ROLE_KEY`
       - `boxBuddyProxyOpenAI` (`/identify`): `OPENAI_API_KEY`,
         `SUPABASE_SERVICE_ROLE_KEY`
+
       URLs, price ids, `OPENAI_MODEL`, `UPLOADS_BUCKET` and the Supabase anon
       key can stay as env vars. `boxBuddyUploads`, `BoxBuddyProxyAuth` and
       `boxBuddyProxySupabase` hold no secrets (both proxies'
@@ -350,6 +369,7 @@ to apply. P0 (user-facing bugs) is done; see Done.
       case is now billed normally.
 - [ ] **[You: AWS]** Deploy the `/uploads/presign` fix **before** the
       `/identify` one (code done 2026-11-08, in `backend/lambdas/uploads/`).
+      This is step 4.3 under AWS access and secrets.
       The deployed presign has no auth at all (no authorizer either, so anyone
       can upload to the bucket) and puts every upload under `anon/`. It now
       checks the token with Supabase and puts uploads under the user's id;
