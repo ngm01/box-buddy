@@ -68,7 +68,8 @@ total; Secrets Manager costs about $0.40 per secret per month.
 
 **Where we are (2026-11-14):** steps 1-3 done. Step 4: the four secrets
 exist, each execution role has its `read-own-secret` inline policy, and the
-new `boxBuddyUploads` is live. Next is 4.4, starting with `boxBuddyProxyOpenAI`. Sign in through the access portal
+new `boxBuddyUploads`, `boxBuddyProxyOpenAI` and `boxBuddyPaymentsCheckout`
+are live. Next is 4.4 for `webhookStripe`, then `webhook-revenuecat`. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -122,7 +123,14 @@ user held all three, a read-only login could also get admin credentials.
         secret's name and deploy the new code. `boxBuddyProxyOpenAI` is
         `backend/lambdas/identify/index.mjs` alone; the three payment Lambdas
         need zips with `node_modules` (Claude builds them). Do the webhooks at
-        a quiet time; Stripe retries on 500.
+        a quiet time; Stripe retries on 500. If a function's Code tab already
+        has `node_modules` with `stripe` and `@supabase`, pasting `index.mjs`
+        is enough; otherwise upload a zip.
+        - [x] `boxBuddyProxyOpenAI`: done 2026-11-14, a scan worked.
+        - [x] `boxBuddyPaymentsCheckout`: done 2026-11-14 (pasted), checkout
+          opened Stripe's page.
+        - [ ] `webhookStripe`
+        - [ ] `webhook-revenuecat`
 
       Secret keys per Lambda:
       - `boxBuddyPaymentsCheckout`: `STRIPE_SECRET_KEY`
