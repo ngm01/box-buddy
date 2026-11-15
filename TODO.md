@@ -69,7 +69,9 @@ total; Secrets Manager costs about $0.40 per secret per month.
 **Where we are (2026-11-15):** steps 1-4 done: all four Lambdas with secrets
 read them from Secrets Manager, and the new `boxBuddyUploads` is live. 4b is
 done. Step 5 is done except the RevenueCat purchase (T30). Step 6 is done.
-Step 7: Stripe and OpenAI keys rotated; next is the RevenueCat token. Sign in through the access portal
+Step 7: Stripe, OpenAI and RevenueCat
+keys rotated; the Supabase key is a separate migration (planned below).
+Next is step 8. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -174,8 +176,29 @@ user held all three, a read-only login could also get admin credentials.
       - [x] OpenAI key: new service-account key `boxbuddy-identify`, no
         expiry, 2026-11-15; a scan worked. Old key: delete it on the API keys
         page if not done.
-      - [ ] RevenueCat webhook token
-      - [ ] Supabase service role key (plan first)
+      - [x] RevenueCat webhook token: new random `Bearer …` value saved in
+        the secret 2026-11-15; a wrong token still gets 401. Paste the same
+        value into RevenueCat at T26.
+      - [ ] Supabase service role key. Supabase can no longer rotate the
+        legacy keys; the only way to retire the old `service_role` key is to
+        disable the legacy keys, which also disables the legacy anon key the
+        app uses. So this is a migration, about 1-2 hours, done as its own
+        task after steps 8-9:
+        1. **[You: Supabase]** Settings → API Keys: create a publishable key
+           and one secret key per Lambda (`webhookStripe`,
+           `webhook-revenuecat`, `boxBuddyProxyOpenAI`), so each can be
+           revoked alone.
+        2. **[Claude]** `/identify` sends the service key as
+           `Authorization: Bearer`; Supabase says new keys go on `apikey`
+           only, so drop that header. Check the webhooks' bundled
+           `@supabase/supabase-js` handles `sb_secret_` keys (else deploy
+           the zips, Node 22). Read the two proxies' code for how they send
+           the anon key.
+        3. **[You: AWS]** Put the secret keys in the three secrets and the
+           publishable key in the Lambdas' anon-key env vars; test.
+        4. **[You]** Publishable key into `.env.local` and Amplify's
+           `SUPABASE_KEY` (each branch), redeploy, rebuild iOS; test sign-in.
+        5. **[You: Supabase]** Disable the legacy keys; retest everything.
 - [ ] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
       (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
       separate SSO session for each. Approve each login in a private window,
