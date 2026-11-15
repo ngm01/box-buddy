@@ -67,8 +67,8 @@ in plaintext, so read-only access alone would expose them. About 1-2 hours in
 total; Secrets Manager costs about $0.40 per secret per month.
 
 **Where we are (2026-11-15):** steps 1-4 done: all four Lambdas with secrets
-read them from Secrets Manager, and the new `boxBuddyUploads` is live. Next is
-4b, then step 5. Sign in through the access portal
+read them from Secrets Manager, and the new `boxBuddyUploads` is live. 4b is
+done. Step 5 is done except the RevenueCat purchase (T30). Next is step 6. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -147,12 +147,17 @@ user held all three, a read-only login could also get admin credentials.
       `SUPABASE_API_KEY` is the legacy anon key, checked 2026-11-08). All seven
       Lambdas are in `us-east-2` (listed 2026-11-08); `payments-checkout` wasn't
       among them.
-- [ ] **[You: AWS]** 4b. In the `boxbuddy-deploy` permission set, replace the
+- [x] **[You: AWS]** 4b. In the `boxbuddy-deploy` permission set, replace the
       inline policy with the updated one below, then choose **Update** on the
       permission set. The old `boxBuddy*` pattern missed `BoxBuddyProxyAuth`
-      (capital B). Do this before step 8.
+      (capital B). Do this before step 8. Done 2026-11-15; saving
+      reprovisioned the account by itself ("Successfully reprovisioned 1 of 1
+      accounts"), so no separate **Update** was needed.
 - [ ] **[You + Claude]** 5. Test checkout, the Stripe webhook, the RevenueCat
-      webhook and a scan.
+      webhook and a scan. Done 2026-11-14/15 for checkout (opens Stripe), the
+      Stripe webhook (a resent event got 200), a scan, and the RevenueCat
+      webhook's secret (a wrong token gets 401). A real RevenueCat purchase
+      waits for T26-T30.
 - [ ] **[You: AWS]** 6. Delete the secret env vars, plus any old published
       Lambda versions, because those keep their own copies.
 - [ ] **[You]** 7. Replace the Stripe, Supabase, RevenueCat and OpenAI keys,
