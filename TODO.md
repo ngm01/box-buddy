@@ -69,7 +69,7 @@ total; Secrets Manager costs about $0.40 per secret per month.
 **Where we are (2026-11-15):** steps 1-4 done: all four Lambdas with secrets
 read them from Secrets Manager, and the new `boxBuddyUploads` is live. 4b is
 done. Step 5 is done except the RevenueCat purchase (T30). Step 6 is done.
-Next is step 7, replacing the keys. Sign in through the access portal
+Step 7: Stripe secret key rotated; next is the webhook signing secret. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -167,6 +167,12 @@ user held all three, a read-only login could also get admin credentials.
       then update the secrets. Earlier root sessions could read the old ones.
       Ask Claude for the Supabase steps first: replacing the wrong key type
       can also break the app's anon key.
+      - [x] Stripe secret key: rotated 2026-11-15 (old one expired after 1
+        hour), both secrets updated, checkout tested.
+      - [ ] Stripe webhook signing secret
+      - [ ] OpenAI key
+      - [ ] RevenueCat webhook token
+      - [ ] Supabase service role key (plan first)
 - [ ] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
       (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
       separate SSO session for each. Approve each login in a private window,
