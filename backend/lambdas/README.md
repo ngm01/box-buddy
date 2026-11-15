@@ -24,7 +24,9 @@ pasted/zipped into its Lambda without extra files.
 returns 404; it is not the Stripe webhook. Open deploy work is in `TODO.md`;
 the T17 route history is in `docs/archive/payments-todo.md`.
 
-Runtime: Node.js 20.x. Dependencies per function (install & zip, or use a layer):
+Runtime: Node.js 22.x or later; current `@supabase/supabase-js` needs Node 22.
+If the function already has `node_modules`, pasting `index.mjs` in the
+console is enough. Dependencies per function (install & zip, or use a layer):
 
 - `payments-checkout`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
 - `webhook-stripe`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`

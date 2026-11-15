@@ -66,10 +66,9 @@ gets AWS access. Reading a Lambda's code or config also returns its env vars
 in plaintext, so read-only access alone would expose them. About 1-2 hours in
 total; Secrets Manager costs about $0.40 per secret per month.
 
-**Where we are (2026-11-14):** steps 1-3 done. Step 4: the four secrets
-exist, each execution role has its `read-own-secret` inline policy, and the
-new `boxBuddyUploads`, `boxBuddyProxyOpenAI` and `boxBuddyPaymentsCheckout`
-and `webhookStripe` are live. Next is 4.4 for `webhook-revenuecat`. Sign in through the access portal
+**Where we are (2026-11-15):** steps 1-4 done: all four Lambdas with secrets
+read them from Secrets Manager, and the new `boxBuddyUploads` is live. Next is
+4b, then step 5. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -104,7 +103,7 @@ user held all three, a read-only login could also get admin credentials.
       fakes only. None of them log a secret. Amplify's `SUPABASE_KEY` is the
       legacy anon key; buckets are `boxbuddy-uploads-dev` and
       `boxbuddy-uploads-prod`, so the `boxbuddy-uploads*` policy blocks apply.
-- [ ] **[You: AWS]** 4. Move the secrets and deploy the new code, in four
+- [x] **[You: AWS]** 4. Move the secrets and deploy the new code, in four
       parts. There's no fallback to the old env vars, so a Lambda returns 500
       until its secret, policy and `SECRET_ID` are all in place.
       - [x] 4.1 Create one secret per Lambda, named `boxbuddy/<function name>`
@@ -119,7 +118,7 @@ user held all three, a read-only login could also get admin credentials.
         then do one scan in the app. It must go before `/identify`, which
         rejects keys not under the caller's user id. Done 2026-11-14; a scan
         worked afterwards.
-      - [ ] 4.4 For each of the four Lambdas below, set `SECRET_ID` to its
+      - [x] 4.4 For each of the four Lambdas below, set `SECRET_ID` to its
         secret's name and deploy the new code. `boxBuddyProxyOpenAI` is
         `backend/lambdas/identify/index.mjs` alone; the three payment Lambdas
         need zips with `node_modules` (Claude builds them). Do the webhooks at
@@ -130,7 +129,8 @@ user held all three, a read-only login could also get admin credentials.
         - [x] `boxBuddyPaymentsCheckout`: done 2026-11-14 (pasted), checkout
           opened Stripe's page.
         - [x] `webhookStripe`: done 2026-11-15 (pasted), a resent event got 200.
-        - [ ] `webhook-revenuecat`
+        - [x] `webhook-revenuecat`: done 2026-11-15. A wrong token now gets
+          401 (it was 500), so it loads its secret.
 
       Secret keys per Lambda:
       - `boxBuddyPaymentsCheckout`: `STRIPE_SECRET_KEY`
@@ -305,9 +305,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
 
 **P1: launch readiness**
 
-- [ ] `webhook-revenuecat`: create the Supabase client on first use, so a
+- [x] `webhook-revenuecat`: create the Supabase client on first use, so a
       request without auth gets 401 instead of 500. **Code done** with the
-      Secrets Manager change, not deployed. Details and your CloudWatch step
+      Secrets Manager change, deployed 2026-11-15. Details and your CloudWatch step
       are in §4.
 - [ ] `boxBuddyPaymentsCheckout`: take the return origin from the request
       and check it against an allowlist (apex, dev, localhost), falling back
@@ -436,7 +436,7 @@ Start T24/T25 early because they wait on Apple.
       `Missing RevenueCat API key for platform: ios` error.** `.env.local`
       doesn't have the key. No config change is needed: Quasar inlines every
       `.env.local` key.
-- [ ] **[Claude] + [You: AWS]** `POST /webhooks/revenuecat` returns **500**
+- [x] **[Claude] + [You: AWS]** `POST /webhooks/revenuecat` returns **500**
       on an empty unauthenticated request. It should return 401. Likely
       cause: the handler creates its Supabase client when the module loads,
       so a missing `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY`, or an
@@ -444,7 +444,8 @@ Start T24/T25 early because they wait on Apple.
       check runs. **[Claude]** will create the client on first use so
       unauthenticated requests always get 401. **[You: AWS]** Check the
       `webhook-revenuecat` CloudWatch logs to confirm the cause, then
-      redeploy. Do this before T30.
+      redeploy. Do this before T30. Fixed 2026-11-15: no token and a wrong
+      token both get 401.
 - [ ] **T29 [You: ASC]** Create a sandbox tester and sign in on a real device.
 - [ ] **T30 [You]** Buy a pack on the device and confirm the credits arrive.
 
