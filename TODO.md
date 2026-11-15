@@ -66,9 +66,9 @@ gets AWS access. Reading a Lambda's code or config also returns its env vars
 in plaintext, so read-only access alone would expose them. About 1-2 hours in
 total; Secrets Manager costs about $0.40 per secret per month.
 
-**Where we are (2026-11-12):** steps 1-3 done. Step 4 is half done: the four
-secrets exist and each execution role has its `read-own-secret` inline policy.
-Next is 4.3, deploying `boxBuddyUploads`. Sign in through the access portal
+**Where we are (2026-11-14):** steps 1-3 done. Step 4: the four secrets
+exist, each execution role has its `read-own-secret` inline policy, and the
+new `boxBuddyUploads` is live. Next is 4.4, starting with `boxBuddyProxyOpenAI`. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -112,11 +112,12 @@ user held all three, a read-only login could also get admin credentials.
         Permissions → role name), add an inline policy named `read-own-secret`
         from `backend/lambdas/secret-policies/<function>.json`. Done
         2026-11-12.
-      - [ ] 4.3 `boxBuddyUploads` first: add the env vars `SUPABASE_URL` and
+      - [x] 4.3 `boxBuddyUploads` first: add the env vars `SUPABASE_URL` and
         `SUPABASE_ANON_KEY` (copy both from `BoxBuddyProxyAuth`), paste
         `backend/lambdas/uploads/index.mjs` into the Code tab, **Deploy**,
         then do one scan in the app. It must go before `/identify`, which
-        rejects keys not under the caller's user id.
+        rejects keys not under the caller's user id. Done 2026-11-14; a scan
+        worked afterwards.
       - [ ] 4.4 For each of the four Lambdas below, set `SECRET_ID` to its
         secret's name and deploy the new code. `boxBuddyProxyOpenAI` is
         `backend/lambdas/identify/index.mjs` alone; the three payment Lambdas
@@ -367,7 +368,7 @@ to apply. P0 (user-facing bugs) is done; see Done.
       Supabase Auth first. It also crashed with 500 when `freeRetry` was
       sent for an image that had no charge (a `const` was reassigned); that
       case is now billed normally.
-- [ ] **[You: AWS]** Deploy the `/uploads/presign` fix **before** the
+- [x] **[You: AWS]** Deploy the `/uploads/presign` fix **before** the
       `/identify` one (code done 2026-11-08, in `backend/lambdas/uploads/`).
       This is step 4.3 under AWS access and secrets.
       The deployed presign has no auth at all (no authorizer either, so anyone
