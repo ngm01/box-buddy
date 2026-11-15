@@ -68,7 +68,8 @@ total; Secrets Manager costs about $0.40 per secret per month.
 
 **Where we are (2026-11-15):** steps 1-4 done: all four Lambdas with secrets
 read them from Secrets Manager, and the new `boxBuddyUploads` is live. 4b is
-done. Step 5 is done except the RevenueCat purchase (T30). Next is step 6. Sign in through the access portal
+done. Step 5 is done except the RevenueCat purchase (T30). Step 6 is done.
+Next is step 7, replacing the keys. Sign in through the access portal
 (Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
 Identity Center → Settings for step 8.
 
@@ -158,8 +159,10 @@ user held all three, a read-only login could also get admin credentials.
       Stripe webhook (a resent event got 200), a scan, and the RevenueCat
       webhook's secret (a wrong token gets 401). A real RevenueCat purchase
       waits for T26-T30.
-- [ ] **[You: AWS]** 6. Delete the secret env vars, plus any old published
-      Lambda versions, because those keep their own copies.
+- [x] **[You: AWS]** 6. Delete the secret env vars, plus any old published
+      Lambda versions, because those keep their own copies. Done 2026-11-15.
+      Afterwards, both webhooks and `/identify` loaded their secrets (bad
+      requests got 400/401, not 500).
 - [ ] **[You]** 7. Replace the Stripe, Supabase, RevenueCat and OpenAI keys,
       then update the secrets. Earlier root sessions could read the old ones.
       Ask Claude for the Supabase steps first: replacing the wrong key type
