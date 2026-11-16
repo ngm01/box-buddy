@@ -217,14 +217,16 @@ user held all three, a read-only login could also get admin credentials.
         connections are capped at 24 hours with a publishable key).
         - [ ] A. **[You: Supabase]** Copy the publishable key (Settings → API
           Keys; create one if none is listed).
-        - [ ] B. **[You: AWS]** Swap it into `BoxBuddyProxyAuth`
+        - [x] B. **[You: AWS]** Swap it into `BoxBuddyProxyAuth`
           (`SUPABASE_ANON_KEY`; delete its `SUPABASE_API_KEY`, which the code
           never reads), `boxBuddyProxySupabase`
           (`SUPABASE_API_KEY`), `boxBuddyPaymentsCheckout` and
           `boxBuddyUploads` (`SUPABASE_ANON_KEY`). Test: open a box, scan,
-          start a checkout.
+          start a checkout. Done 2026-11-15; all three work.
         - [ ] C. **[You]** `SUPABASE_KEY` in `.env.local` and in Amplify (each
           branch), redeploy. Test web sign-in, box list, a box photo.
+          Amplify app `box-buddy` has one branch, `dev`, and `SUPABASE_KEY`
+          is set at app level (checked 2026-11-15).
         - [ ] D. **[You]** Rebuild the iOS app on your device; test sign-in.
         - [ ] E. **[You: Supabase]** Disable the legacy keys; retest A-D.
           Re-enable them if anything breaks.
