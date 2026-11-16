@@ -92,7 +92,7 @@ export const handler = async (event) => {
 
     const safeBase =
       (typeof originalName === "string" && originalName.trim())
-        ? originalName.trim().replace(/[^\w.-]+/g, "_").slice(0, 60)
+        ? originalName.trim().replace(/\.[^.]*$/, "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "upload"
         : "upload";
 
     const id = crypto.randomUUID();
