@@ -187,6 +187,13 @@ user held all three, a read-only login could also get admin credentials.
         works with the new keys, and `Authorization: Bearer <key>` is still
         accepted when it exactly matches `apikey`, which is how `/identify`
         and the proxies send it. **No code changes needed.** About 30 minutes.
+        Progress 2026-11-15: `webhookStripe` already used a secret key,
+        `webhook_stripe_key`, that had sat in its env var; replaced with
+        `webhook_stripe` (names allow only lowercase and underscores) and the
+        old one deleted; a resent event got 200. The first resend timed out
+        (cold start at 128 MB / 3 s), so both webhooks are now 256 MB / 10 s.
+        `boxBuddyUploads` and `boxBuddyProxySupabase` are still 3 s; no
+        timeouts yet, watch them.
         1. **[You: Supabase]** Settings → API Keys: create three secret keys,
            `webhookStripe`, `webhook-revenuecat` and `boxBuddyProxyOpenAI`,
            so each can be revoked alone.
