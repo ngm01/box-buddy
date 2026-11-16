@@ -33,8 +33,9 @@ console is enough. Dependencies per function (install & zip, or use a layer):
 - `payments-checkout`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
 - `webhook-stripe`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
 - `webhook-revenuecat`: `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
-- `identify`, `uploads`, `proxy-auth`, `proxy-supabase`: none to install; they use the AWS SDK built into the
+- `identify`, `uploads`: none to install; they use the AWS SDK built into the
   Lambda runtime, so deploy `index.mjs` on its own
+- `proxy-auth`, `proxy-supabase`: no dependencies; deploy `index.mjs` on its own
 
 ## Prerequisite
 
