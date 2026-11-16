@@ -223,11 +223,12 @@ user held all three, a read-only login could also get admin credentials.
           (`SUPABASE_API_KEY`), `boxBuddyPaymentsCheckout` and
           `boxBuddyUploads` (`SUPABASE_ANON_KEY`). Test: open a box, scan,
           start a checkout. Done 2026-11-15; all three work.
-        - [ ] C. **[You]** `SUPABASE_KEY` in `.env.local` and in Amplify (each
+        - [x] C. **[You]** `SUPABASE_KEY` in `.env.local` and in Amplify (each
           branch), redeploy. Test web sign-in, box list, a box photo.
           Amplify app `box-buddy` has one branch, `dev`, and `SUPABASE_KEY`
-          is set at app level (checked 2026-11-15).
-        - [ ] D. **[You]** Rebuild the iOS app on your device; test sign-in.
+          is set at app level (checked 2026-11-15). Done 2026-11-15: both
+          hold the publishable key, and the `dev` build succeeded.
+        - [x] D. **[You]** Rebuild the iOS app on your device; test sign-in.
         - [ ] E. **[You: Supabase]** Disable the legacy keys; retest A-D.
           Re-enable them if anything breaks.
 - [x] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
