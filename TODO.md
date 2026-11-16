@@ -71,9 +71,10 @@ read them from Secrets Manager, and the new `boxBuddyUploads` is live. 4b is
 done. Step 5 is done except the RevenueCat purchase (T30). Step 6 is done.
 Step 7: Stripe, OpenAI and RevenueCat
 keys rotated; the Supabase key is a separate migration (planned below).
-Next is step 8. Sign in through the access portal
-(Dual-stack URL) as `boxbuddy-admin`, never root. Copy the portal URL from
-Identity Center → Settings for step 8.
+Steps 8-9 done: Claude works through `boxbuddy-readonly`, the root CLI
+profiles are gone, and the split is checked. What's left is the Supabase
+migration. Sign in through the access portal (Dual-stack URL) as
+`boxbuddy-admin`, never root.
 
 **Three users, one permission set each.** An `aws sso login` token works for
 every role assigned to that user, not just the profile that logged in. If one
@@ -199,7 +200,7 @@ user held all three, a read-only login could also get admin credentials.
         4. **[You]** Publishable key into `.env.local` and Amplify's
            `SUPABASE_KEY` (each branch), redeploy, rebuild iOS; test sign-in.
         5. **[You: Supabase]** Disable the legacy keys; retest everything.
-- [ ] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
+- [x] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
       (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
       separate SSO session for each. Approve each login in a private window,
       because your normal browser is signed in as you. Then run `aws logout`
@@ -209,9 +210,31 @@ user held all three, a read-only login could also get admin credentials.
       of `claude-deploy` except for approved deploys: it could deploy code
       that reads a secret when it runs. `aws sso logout` clears every cached
       token, so log `claude-readonly` back in afterwards.
-- [ ] **[Claude]** 9. Confirm the split works: with the `claude-readonly`
+      Done 2026-11-15. The CLI needs the IPv4 portal URL
+      (`https://d-9a675e45f6.awsapps.com/start`). The first approval went
+      through a window signed in as `boxbuddy-admin`; those cached tokens
+      were deleted and the session revoked. `boxbuddy-deploy` was written to
+      `~/.aws/config` by hand, so it has no token until the first approved
+      deploy (`aws sso login --sso-session claude-deploy --no-browser`). The
+      root profiles used `aws login`, not access keys; none had a cached
+      session. Old config backed up at `~/.aws/config.bak-2026-11-15`.
+      `AWS_PROFILE` is set in `.claude/settings.local.json`.
+- [x] **[Claude]** 9. Confirm the split works: with the `claude-readonly`
       token, try to get `boxbuddy-deploy` credentials (should fail), then
       check that `boxbuddy-readonly` can't read a secret value or a scan image.
+      Done 2026-11-15: the read-only token gets ForbiddenException for both
+      `boxbuddy-deploy` and `boxbuddy-admin`; GetSecretValue and scan-image
+      GetObject hit the explicit deny. The account has no root access keys
+      and no IAM users, and root MFA is on.
+      - [ ] The `kms:Decrypt` deny also hides every Lambda's env vars from
+        Claude (Lambda can't decrypt them for the caller). They hold no
+        secrets now, so this could be narrowed to allow decrypts via Lambda
+        if Claude needs to see config. Fine to leave.
+      - [ ] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
+        the extension in `originalName` and adds another. Harmless.
+      - [ ] `boxbuddy-uploads-prod` is empty and dev has today's scans, so
+        prod `UPLOADS_BUCKET` may point at the dev bucket. Check when going
+        live (§5).
 
 After this, T33 and other key swaps update the secrets, not Lambda env vars.
 
