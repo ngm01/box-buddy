@@ -208,6 +208,25 @@ user held all three, a read-only login could also get admin credentials.
            Lambdas (`BoxBuddyProxyAuth`, `boxBuddyProxySupabase`,
            `boxBuddyPaymentsCheckout`, `boxBuddyUploads`), so all of those
            move to a publishable key first; ask Claude for that plan.
+        Progress 2026-11-15: all three Lambdas use new secret keys
+        (`webhook_stripe`, `webhook_revenuecat`, `box_buddy_identify`); a scan
+        and a Stripe resend work. Supabase can only disable **both** legacy
+        keys, so the anon key moves to a publishable key first. No code
+        changes: every caller sends the key as `apikey`, and any Bearer
+        fallback equals it. The app doesn't use Realtime (whose public
+        connections are capped at 24 hours with a publishable key).
+        - [ ] A. **[You: Supabase]** Copy the publishable key (Settings → API
+          Keys; create one if none is listed).
+        - [ ] B. **[You: AWS]** Swap it into `BoxBuddyProxyAuth`
+          (`SUPABASE_ANON_KEY`, `SUPABASE_API_KEY`), `boxBuddyProxySupabase`
+          (`SUPABASE_API_KEY`), `boxBuddyPaymentsCheckout` and
+          `boxBuddyUploads` (`SUPABASE_ANON_KEY`). Test: open a box, scan,
+          start a checkout.
+        - [ ] C. **[You]** `SUPABASE_KEY` in `.env.local` and in Amplify (each
+          branch), redeploy. Test web sign-in, box list, a box photo.
+        - [ ] D. **[You]** Rebuild the iOS app on your device; test sign-in.
+        - [ ] E. **[You: Supabase]** Disable the legacy keys; retest A-D.
+          Re-enable them if anything breaks.
 - [x] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
       (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
       separate SSO session for each. Approve each login in a private window,
