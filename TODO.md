@@ -241,13 +241,14 @@ user held all three, a read-only login could also get admin credentials.
         tokens don't expire on a timer; each is dead once its session
         refreshed, but a session that never refreshed is still live. Log
         groups keep everything forever.
-        1. **[Claude]** Both log lines removed in `backend/lambdas/proxy-*`
-           (2026-11-15). **[You: AWS]** Paste-deploy both.
-        2. **[You: AWS]** Delete the log groups `/aws/lambda/BoxBuddyProxyAuth`
-           and `/aws/lambda/boxBuddyProxySupabase` (Lambda recreates them).
-        3. **[You: AWS]** Set 30-day retention on the other Box Buddy log
-           groups.
-        4. **[You: Supabase]** Sign out sessions created before 2026-04-16,
+        1. [x] **[Claude]** Both log lines removed in `backend/lambdas/proxy-*`
+           (2026-11-15). **[You: AWS]** Paste-deploy both. Done; deployed
+           code matches the repo, and new logs hold no tokens.
+        2. [x] **[You: AWS]** Delete the log groups `/aws/lambda/BoxBuddyProxyAuth`
+           and `/aws/lambda/boxBuddyProxySupabase` (Lambda recreates them). Done 2026-11-15.
+        3. [x] **[You: AWS]** Set 30-day retention on the other Box Buddy log
+           groups. Done 2026-11-15 (checked).
+        4. [ ] **[You: Supabase]** Sign out sessions created before 2026-04-16,
            so no logged refresh token still works.
         The app no longer calls `/auth/*` (Supabase Auth goes direct; last
         call 2026-11-09), so that route and Lambda may be removable.
