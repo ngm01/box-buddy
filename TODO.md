@@ -233,7 +233,7 @@ user held all three, a read-only login could also get admin credentials.
         if Claude needs to see config. Fine to leave.
       - [ ] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
         the extension in `originalName` and adds another. Harmless.
-      - [ ] **The proxies log tokens.** Counted 2026-11-15 without reading
+      - [x] **The proxies log tokens.** Counted 2026-11-15 without reading
         the values: `boxBuddyProxySupabase` logged every request's headers,
         so 241 lines hold a user JWT (1-hour tokens, all expired by now).
         `BoxBuddyProxyAuth` logged every Auth response: 38 sign-ins between
@@ -248,8 +248,9 @@ user held all three, a read-only login could also get admin credentials.
            and `/aws/lambda/boxBuddyProxySupabase` (Lambda recreates them). Done 2026-11-15.
         3. [x] **[You: AWS]** Set 30-day retention on the other Box Buddy log
            groups. Done 2026-11-15 (checked).
-        4. [ ] **[You: Supabase]** Sign out sessions created before 2026-04-16,
-           so no logged refresh token still works.
+        4. [x] **[You: Supabase]** Sign out sessions created before 2026-04-16,
+           so no logged refresh token still works. Checked 2026-11-15:
+           `auth.sessions` has none, so nothing to sign out.
         The app no longer calls `/auth/*` (Supabase Auth goes direct; last
         call 2026-11-09), so that route and Lambda may be removable.
       - [ ] `boxbuddy-uploads-prod` is empty and dev has today's scans, so
