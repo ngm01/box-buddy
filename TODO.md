@@ -50,9 +50,10 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       box and check the thumbnail on the box page and the box list, the
       full-size view, and that deleting the box removes its file from the
       bucket.
-- [ ] **[You: AWS]** Add an S3 lifecycle rule on the uploads buckets (dev and
+- [x] **[You: AWS]** Add an S3 lifecycle rule on the uploads buckets (dev and
       prod) that expires objects after 1 day. Scan uploads are only needed
-      for identify; the kept copy lives in Supabase.
+      for identify; the kept copy lives in Supabase. Done 2026-11-16 by
+      Claude: rule `expire-scan-uploads-1d` on both buckets.
 - [ ] **[You: Supabase]** Apply `202610310004_box_location.sql`. Then
       give two boxes a location (one typed, one picked from the
       suggestions) and check the box list groups them, with "Unsorted"
@@ -187,8 +188,8 @@ user held all three, a read-only login could also get admin credentials.
         `webhook_stripe` (names allow only lowercase and underscores) and the
         old one deleted; a resent event got 200. The first resend timed out
         (cold start at 128 MB / 3 s), so both webhooks are now 256 MB / 10 s.
-        `boxBuddyUploads` and `boxBuddyProxySupabase` are still 3 s; no
-        timeouts yet, watch them.
+        `boxBuddyUploads` and `boxBuddyProxySupabase` raised to 10 s on
+        2026-11-16.
         1. **[You: Supabase]** Settings → API Keys: create three secret keys,
            `webhookStripe`, `webhook-revenuecat` and `boxBuddyProxyOpenAI`,
            so each can be revoked alone.
@@ -258,7 +259,9 @@ user held all three, a read-only login could also get admin credentials.
         secrets now, so this could be narrowed to allow decrypts via Lambda
         if Claude needs to see config. Fine to leave.
       - [ ] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
-        the extension in `originalName` and adds another. Harmless.
+        the extension in `originalName` and adds another. Harmless. Fixed
+        and deployed by Claude 2026-11-16 (`5e0e996`); confirm with one
+        scan.
       - [x] **The proxies log tokens.** Counted 2026-11-15 without reading
         the values: `boxBuddyProxySupabase` logged every request's headers,
         so 241 lines hold a user JWT (1-hour tokens, all expired by now).
@@ -584,9 +587,9 @@ Start T24/T25 early because they wait on Apple.
       Merging it is yours.
 - [ ] **[You: AWS]** Point the apex at `main` in Amplify. Don't print QR
       labels until the app owns the apex.
-- [ ] **[You: AWS]** Add `capacitor://localhost` to the **prod** uploads
+- [x] **[You: AWS]** Add `capacitor://localhost` to the **prod** uploads
       bucket's CORS, the same fix that was applied to `boxbuddy-uploads-dev`
-      on 2026-10-17.
+      on 2026-10-17. Done 2026-11-16 by Claude.
 - [ ] **T34 [You]** Make one real $4.99 purchase and confirm the credits land.
 - [ ] **T35 [You: ASC]** Submit the IAPs with the next app version.
 - [ ] **T36 [You]** Make one real purchase in the App Store build.
@@ -607,10 +610,12 @@ The apex doesn't respond yet, so none of these can run.
 
 ## 7. Cleanup
 
-- [ ] **[You: AWS]** Delete the `payments-checkout` Lambda (a 295-byte stub
-      that nothing routes to). Keep `boxBuddyPaymentsCheckout`.
-- [ ] **[You: AWS]** Delete the `POST /webhooks/stripe` route. It has no
-      integration and returns 404.
+- [x] **[You: AWS]** Delete the `payments-checkout` Lambda (a 295-byte stub
+      that nothing routes to). Keep `boxBuddyPaymentsCheckout`. Done
+      2026-11-16 by Claude.
+- [x] **[You: AWS]** Delete the `POST /webhooks/stripe` route. It has no
+      integration and returns 404. Done 2026-11-16 by Claude; the
+      `$default` stage (what `api.boxbuddy.io` serves) auto-deployed.
 - [ ] **[You]** Delete `src/scraps/` (leftover Lambda code). It's gitignored,
       so it only exists on your machine.
 - [ ] **[You]** Delete the 30 stale remote branches. Re-checked on
