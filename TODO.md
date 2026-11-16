@@ -66,15 +66,11 @@ gets AWS access. Reading a Lambda's code or config also returns its env vars
 in plaintext, so read-only access alone would expose them. About 1-2 hours in
 total; Secrets Manager costs about $0.40 per secret per month.
 
-**Where we are (2026-11-15):** steps 1-4 done: all four Lambdas with secrets
-read them from Secrets Manager, and the new `boxBuddyUploads` is live. 4b is
-done. Step 5 is done except the RevenueCat purchase (T30). Step 6 is done.
-Step 7: Stripe, OpenAI and RevenueCat
-keys rotated; the Supabase key is a separate migration (planned below).
-Steps 8-9 done: Claude works through `boxbuddy-readonly`, the root CLI
-profiles are gone, and the split is checked. What's left is the Supabase
-migration. Sign in through the access portal (Dual-stack URL) as
-`boxbuddy-admin`, never root.
+**Where we are (2026-11-16):** done except the real RevenueCat purchase in
+step 5 (T30). All secrets are in Secrets Manager, every key root could read
+is replaced, and the legacy Supabase keys are disabled (2026-11-16). Claude
+works through `boxbuddy-readonly`. Sign in through the access portal
+(Dual-stack URL) as `boxbuddy-admin`, never root.
 
 **Three users, one permission set each.** An `aws sso login` token works for
 every role assigned to that user, not just the profile that logged in. If one
@@ -166,7 +162,7 @@ user held all three, a read-only login could also get admin credentials.
       Lambda versions, because those keep their own copies. Done 2026-11-15.
       Afterwards, both webhooks and `/identify` loaded their secrets (bad
       requests got 400/401, not 500).
-- [ ] **[You]** 7. Replace the Stripe, Supabase, RevenueCat and OpenAI keys,
+- [x] **[You]** 7. Replace the Stripe, Supabase, RevenueCat and OpenAI keys,
       then update the secrets. Earlier root sessions could read the old ones.
       Ask Claude for the Supabase steps first: replacing the wrong key type
       can also break the app's anon key.
@@ -180,7 +176,7 @@ user held all three, a read-only login could also get admin credentials.
       - [x] RevenueCat webhook token: new random `Bearer …` value saved in
         the secret 2026-11-15; a wrong token still gets 401. Paste the same
         value into RevenueCat at T26.
-      - [ ] Supabase service role key. Legacy keys can't be rotated, only
+      - [x] Supabase service role key. Legacy keys can't be rotated, only
         disabled, so retire it by moving the three Lambdas that use it to new
         secret keys. Researched 2026-11-15 (Supabase's API keys discussion,
         github.com/orgs/supabase/discussions/29260): any supabase-js version
@@ -215,7 +211,7 @@ user held all three, a read-only login could also get admin credentials.
         changes: every caller sends the key as `apikey`, and any Bearer
         fallback equals it. The app doesn't use Realtime (whose public
         connections are capped at 24 hours with a publishable key).
-        - [ ] A. **[You: Supabase]** Copy the publishable key (Settings → API
+        - [x] A. **[You: Supabase]** Copy the publishable key (Settings → API
           Keys; create one if none is listed).
         - [x] B. **[You: AWS]** Swap it into `BoxBuddyProxyAuth`
           (`SUPABASE_ANON_KEY`; delete its `SUPABASE_API_KEY`, which the code
@@ -229,8 +225,9 @@ user held all three, a read-only login could also get admin credentials.
           is set at app level (checked 2026-11-15). Done 2026-11-15: both
           hold the publishable key, and the `dev` build succeeded.
         - [x] D. **[You]** Rebuild the iOS app on your device; test sign-in.
-        - [ ] E. **[You: Supabase]** Disable the legacy keys; retest A-D.
-          Re-enable them if anything breaks.
+        - [x] E. **[You: Supabase]** Disable the legacy keys; retest A-D.
+          Re-enable them if anything breaks. Done 2026-11-16: web, scan,
+          checkout, Stripe resend and iOS sign-in all pass.
 - [x] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
       (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
       separate SSO session for each. Approve each login in a private window,
