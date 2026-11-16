@@ -4,7 +4,7 @@
 
 export const handler = async (event) => {
   console.log('START BoxBuddyProxySupabase')
-  console.debug("Incoming headers:", event.headers);
+  // Don't log headers: they carry the user's JWT.
   try {
     const supabaseUrl = process.env.SUPABASE_URL // e.g. https://xyz.supabase.co
     const anonKey = process.env.SUPABASE_API_KEY

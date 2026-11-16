@@ -233,16 +233,24 @@ user held all three, a read-only login could also get admin credentials.
         if Claude needs to see config. Fine to leave.
       - [ ] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
         the extension in `originalName` and adds another. Harmless.
-      - [ ] **The proxies log tokens.** `boxBuddyProxySupabase` logs every
-        request's headers (`console.debug`), including the user's JWT: 3
-        such lines in CloudWatch as of 2026-11-15 (1-hour tokens, long
-        expired). `BoxBuddyProxyAuth` logs each Supabase Auth response, which
-        for a sign-in holds access and refresh tokens; none are in its logs
-        yet. **[Claude]** remove both log lines; **[You: AWS]** deploy, and
-        set a 30-day retention on the Lambda log groups (they keep logs
-        forever now). The app no longer calls `/auth/*` (Supabase Auth goes
-        direct); the last call was 2026-11-09, so the route and Lambda may be
-        removable.
+      - [ ] **The proxies log tokens.** Counted 2026-11-15 without reading
+        the values: `boxBuddyProxySupabase` logged every request's headers,
+        so 241 lines hold a user JWT (1-hour tokens, all expired by now).
+        `BoxBuddyProxyAuth` logged every Auth response: 38 sign-ins between
+        2025-10-06 and 2026-04-15 with access **and refresh** tokens. Refresh
+        tokens don't expire on a timer; each is dead once its session
+        refreshed, but a session that never refreshed is still live. Log
+        groups keep everything forever.
+        1. **[Claude]** Both log lines removed in `backend/lambdas/proxy-*`
+           (2026-11-15). **[You: AWS]** Paste-deploy both.
+        2. **[You: AWS]** Delete the log groups `/aws/lambda/BoxBuddyProxyAuth`
+           and `/aws/lambda/boxBuddyProxySupabase` (Lambda recreates them).
+        3. **[You: AWS]** Set 30-day retention on the other Box Buddy log
+           groups.
+        4. **[You: Supabase]** Sign out sessions created before 2026-04-16,
+           so no logged refresh token still works.
+        The app no longer calls `/auth/*` (Supabase Auth goes direct; last
+        call 2026-11-09), so that route and Lambda may be removable.
       - [ ] `boxbuddy-uploads-prod` is empty and dev has today's scans, so
         prod `UPLOADS_BUCKET` may point at the dev bucket. Check when going
         live (§5).

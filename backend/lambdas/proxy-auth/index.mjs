@@ -63,8 +63,8 @@ export const handler = async (event) => {
 
     const contentType = response.headers.get("content-type") || "application/json";
     const text = await response.text();
+    // Status only: auth responses carry access and refresh tokens.
     console.log("Fetch status:", response.status);
-    console.log("Response text:", text);
 
     return {
       statusCode: response.status,
