@@ -180,26 +180,27 @@ user held all three, a read-only login could also get admin credentials.
       - [x] RevenueCat webhook token: new random `Bearer …` value saved in
         the secret 2026-11-15; a wrong token still gets 401. Paste the same
         value into RevenueCat at T26.
-      - [ ] Supabase service role key. Supabase can no longer rotate the
-        legacy keys; the only way to retire the old `service_role` key is to
-        disable the legacy keys, which also disables the legacy anon key the
-        app uses. So this is a migration, about 1-2 hours, done as its own
-        task after steps 8-9:
-        1. **[You: Supabase]** Settings → API Keys: create a publishable key
-           and one secret key per Lambda (`webhookStripe`,
-           `webhook-revenuecat`, `boxBuddyProxyOpenAI`), so each can be
-           revoked alone.
-        2. **[Claude]** `/identify` sends the service key as
-           `Authorization: Bearer`; Supabase says new keys go on `apikey`
-           only, so drop that header. Check the webhooks' bundled
-           `@supabase/supabase-js` handles `sb_secret_` keys (else deploy
-           the zips, Node 22). Read the two proxies' code for how they send
-           the anon key.
-        3. **[You: AWS]** Put the secret keys in the three secrets and the
-           publishable key in the Lambdas' anon-key env vars; test.
-        4. **[You]** Publishable key into `.env.local` and Amplify's
-           `SUPABASE_KEY` (each branch), redeploy, rebuild iOS; test sign-in.
-        5. **[You: Supabase]** Disable the legacy keys; retest everything.
+      - [ ] Supabase service role key. Legacy keys can't be rotated, only
+        disabled, so retire it by moving the three Lambdas that use it to new
+        secret keys. Researched 2026-11-15 (Supabase's API keys discussion,
+        github.com/orgs/supabase/discussions/29260): any supabase-js version
+        works with the new keys, and `Authorization: Bearer <key>` is still
+        accepted when it exactly matches `apikey`, which is how `/identify`
+        and the proxies send it. **No code changes needed.** About 30 minutes.
+        1. **[You: Supabase]** Settings → API Keys: create three secret keys,
+           `webhookStripe`, `webhook-revenuecat` and `boxBuddyProxyOpenAI`,
+           so each can be revoked alone.
+        2. **[You: AWS]** Put each in its secret's `SUPABASE_SERVICE_ROLE_KEY`
+           (the name stays). Wait 5 minutes, then test: resend a Stripe event
+           (200), do a scan.
+        3. **[You: Supabase]** On the legacy keys tab, disable **only**
+           `service_role` if Supabase allows it (the discussion says anon and
+           service_role can be disabled, not clearly whether separately).
+           Retest. If it can only disable both, stop: the anon key is used by
+           `.env.local`, Amplify's `SUPABASE_KEY`, the iOS build and four
+           Lambdas (`BoxBuddyProxyAuth`, `boxBuddyProxySupabase`,
+           `boxBuddyPaymentsCheckout`, `boxBuddyUploads`), so all of those
+           move to a publishable key first; ask Claude for that plan.
 - [x] **[You: AWS]** 8. Run `aws configure sso` for `boxbuddy-readonly`
       (as `claude-readonly`) and `boxbuddy-deploy` (as `claude-deploy`), with a
       separate SSO session for each. Approve each login in a private window,
@@ -232,6 +233,16 @@ user held all three, a read-only login could also get admin credentials.
         if Claude needs to see config. Fine to leave.
       - [ ] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
         the extension in `originalName` and adds another. Harmless.
+      - [ ] **The proxies log tokens.** `boxBuddyProxySupabase` logs every
+        request's headers (`console.debug`), including the user's JWT: 3
+        such lines in CloudWatch as of 2026-11-15 (1-hour tokens, long
+        expired). `BoxBuddyProxyAuth` logs each Supabase Auth response, which
+        for a sign-in holds access and refresh tokens; none are in its logs
+        yet. **[Claude]** remove both log lines; **[You: AWS]** deploy, and
+        set a 30-day retention on the Lambda log groups (they keep logs
+        forever now). The app no longer calls `/auth/*` (Supabase Auth goes
+        direct); the last call was 2026-11-09, so the route and Lambda may be
+        removable.
       - [ ] `boxbuddy-uploads-prod` is empty and dev has today's scans, so
         prod `UPLOADS_BUCKET` may point at the dev bucket. Check when going
         live (§5).
@@ -458,7 +469,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
       the dashboards, so it can be reviewed and tested like the rest:
       - the base schema for `boxes`, `items`, `user_credits` and
         `credit_transactions` (`supabase db dump --schema-only`)
-      - the `/identify` and `/uploads/presign` Lambdas
+      - the `/identify` and `/uploads/presign` Lambdas (done 2026-11-08)
+      - the two proxies, `BoxBuddyProxyAuth` and `boxBuddyProxySupabase`
+        (done 2026-11-15, `backend/lambdas/proxy-auth/` and `proxy-supabase/`)
       - the API Gateway route config for `/boxes/`
 
       The two checks above can't be answered from the repo without these.

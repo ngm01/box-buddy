@@ -19,6 +19,8 @@ pasted/zipped into its Lambda without extra files.
 | `webhook-revenuecat/`| `webhook-revenuecat`       | `POST /webhooks/revenuecat`| Grants credits on native IAP — **route not yet integrated** |
 | `identify/`          | `boxBuddyProxyOpenAI`      | `POST /identify`           | Charges credits and identifies objects in a scan |
 | `uploads/`           | `boxBuddyUploads`          | `POST /uploads/presign`    | Issues a presigned S3 upload URL for a scan |
+| `proxy-auth/`        | `BoxBuddyProxyAuth`        | `/auth/{proxy+}`           | Proxies Supabase Auth (the app no longer calls it) |
+| `proxy-supabase/`    | `boxBuddyProxySupabase`    | `/boxes/{proxy+}`          | Proxies box REST calls with the user's JWT |
 
 `POST /webhooks/stripe` also exists in API Gateway but has no integration and
 returns 404; it is not the Stripe webhook. Open deploy work is in `TODO.md`;
@@ -31,7 +33,7 @@ console is enough. Dependencies per function (install & zip, or use a layer):
 - `payments-checkout`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
 - `webhook-stripe`: `stripe`, `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
 - `webhook-revenuecat`: `@supabase/supabase-js`, `@aws-sdk/client-secrets-manager`
-- `identify`, `uploads`: none to install; they use the AWS SDK built into the
+- `identify`, `uploads`, `proxy-auth`, `proxy-supabase`: none to install; they use the AWS SDK built into the
   Lambda runtime, so deploy `index.mjs` on its own
 
 ## Prerequisite
