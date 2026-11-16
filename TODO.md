@@ -478,14 +478,15 @@ to apply. P0 (user-facing bugs) is done; see Done.
       user read public boxes. Unless the `/boxes/` API Gateway route adds a
       filter, those boxes show up. To test, make a public box as one user,
       then sign in as another. If it appears, **[Claude]** adds the filter.
-- [ ] **[You: AWS]** Deploy the `/identify` fix (code done 2026-11-08,
+- [x] **[You: AWS]** Deploy the `/identify` fix (code done 2026-11-08,
       in `backend/lambdas/identify/`, with the step 4 secrets change). The
       deployed version decodes the JWT without checking it, and
       `POST /identify` has no API Gateway authorizer, so anyone could forge a
       token to spend another user's credits. It now checks the token with
       Supabase Auth first. It also crashed with 500 when `freeRetry` was
       sent for an image that had no charge (a `const` was reassigned); that
-      case is now billed normally.
+      case is now billed normally. Deployed 2026-11-14 (step 4.4); the
+      live code matches the repo (checked 2026-11-16).
 - [x] **[You: AWS]** Deploy the `/uploads/presign` fix **before** the
       `/identify` one (code done 2026-11-08, in `backend/lambdas/uploads/`).
       This is step 4.3 under AWS access and secrets.
@@ -626,9 +627,9 @@ The apex doesn't respond yet, so none of these can run.
         $(git ls-remote --heads origin 'codex/*' | sed 's#.*refs/heads/##')
       ```
       Keep `feat/coming-soon-landing` until PR #34 merges.
-- [ ] **[You: AWS]** Stop using the root account for the CLI. `aws login`
+- [x] **[You: AWS]** Stop using the root account for the CLI. `aws login`
       currently signs in as `arn:aws:iam::792376172274:root`. Steps are in
-      "AWS access and secrets".
+      "AWS access and secrets". Done 2026-11-15 (step 8).
 
 ## 8. Later: Android
 
