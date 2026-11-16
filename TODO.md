@@ -171,8 +171,7 @@ user held all three, a read-only login could also get admin credentials.
       - [x] Stripe webhook signing secret: rolled 2026-11-15 (1-hour overlap),
         secret updated, a resent event got 200.
       - [x] OpenAI key: new service-account key `boxbuddy-identify`, no
-        expiry, 2026-11-15; a scan worked. Old key: delete it on the API keys
-        page if not done.
+        expiry, 2026-11-15; a scan worked. Old key deleted 2026-11-16.
       - [x] RevenueCat webhook token: new random `Bearer …` value saved in
         the secret 2026-11-15; a wrong token still gets 401. Paste the same
         value into RevenueCat at T26.
