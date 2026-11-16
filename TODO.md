@@ -218,7 +218,8 @@ user held all three, a read-only login could also get admin credentials.
         - [ ] A. **[You: Supabase]** Copy the publishable key (Settings → API
           Keys; create one if none is listed).
         - [ ] B. **[You: AWS]** Swap it into `BoxBuddyProxyAuth`
-          (`SUPABASE_ANON_KEY`, `SUPABASE_API_KEY`), `boxBuddyProxySupabase`
+          (`SUPABASE_ANON_KEY`; delete its `SUPABASE_API_KEY`, which the code
+          never reads), `boxBuddyProxySupabase`
           (`SUPABASE_API_KEY`), `boxBuddyPaymentsCheckout` and
           `boxBuddyUploads` (`SUPABASE_ANON_KEY`). Test: open a box, scan,
           start a checkout.
