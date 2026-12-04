@@ -60,12 +60,12 @@ export default defineConfig((ctx) => {
       // polyfillModulePreload: true,
       // distDir
 
-      // Pre-bundle jsqr at startup. It's only imported by the lazy /scan
+      // Pre-bundle the scanner deps at startup. They're only imported by the lazy /scan
       // route, so Vite otherwise finds it mid-session, re-optimizes, and the
       // app gets a 504 "Importing a module script failed" on the scan page.
       extendViteConf (viteConf) {
         viteConf.optimizeDeps = viteConf.optimizeDeps || {}
-        viteConf.optimizeDeps.include = [...(viteConf.optimizeDeps.include || []), 'jsqr']
+        viteConf.optimizeDeps.include = [...(viteConf.optimizeDeps.include || []), 'jsqr', '@capacitor/barcode-scanner']
       },
       // viteVuePluginOptions: {},
 

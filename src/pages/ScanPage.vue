@@ -73,6 +73,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import jsQR from 'jsqr'
+import { Capacitor } from '@capacitor/core'
+import {
+  CapacitorBarcodeScanner,
+  CapacitorBarcodeScannerTypeHint,
+} from '@capacitor/barcode-scanner'
 import MessageDialog from 'src/components/MessageDialog.vue'
 import { useBoxesStore } from 'src/stores/boxes.store'
 import { parseBoxQrUrl } from 'src/utils/boxQrUrl'
@@ -86,6 +91,9 @@ const SCAN_INTERVAL_MS = 120
 // After dismissing an error, ignore the same code briefly so a label still in
 // view doesn't immediately reopen the modal.
 const REJECT_COOLDOWN_MS = 2500
+// In the iOS app, scan with the native plugin. The web camera needs a secure
+// context, which the app doesn't have when it loads from the LAN dev server.
+const useNativeScanner = Capacitor.isNativePlatform()
 
 // `fatal` errors leave nothing to retry, so the modal only offers Close.
 const ERRORS = {
@@ -158,7 +166,39 @@ let isUnmounted = false
 let isClosing = false
 let lastRejected = { text: null, at: 0 }
 
+async function startNativeScan() {
+  foundBox.value = null
+  state.value = 'starting'
+  let text
+  try {
+    const result = await CapacitorBarcodeScanner.scanBarcode({
+      hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
+      scanInstructions: 'Point your camera at a Box Buddy QR label',
+    })
+    text = result?.ScanResult
+  } catch (err) {
+    const message = String(err?.message ?? err)
+    if (/cancel/i.test(message)) {
+      close()
+      return
+    }
+    console.error('Unable to start native scanner', err)
+    showError(/denied/i.test(message) ? ERRORS.camera_denied : ERRORS.camera_unavailable)
+    return
+  }
+  if (isUnmounted) return
+  if (!text) {
+    close()
+    return
+  }
+  handleCode(text)
+}
+
 async function startCamera() {
+  if (useNativeScanner) {
+    startNativeScan()
+    return
+  }
   if (!navigator.mediaDevices?.getUserMedia) {
     showError(ERRORS.camera_unavailable)
     return
@@ -301,6 +341,10 @@ function onErrorHidden() {
 }
 
 function resume() {
+  if (useNativeScanner) {
+    startNativeScan()
+    return
+  }
   if (!stream) return
   foundBox.value = null
   state.value = 'scanning'
