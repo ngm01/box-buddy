@@ -178,34 +178,7 @@
             />
             <LocationInput v-model="box.location" :options="locationOptions" />
 
-            <!-- Access level -->
-            <div>
-              <div class="text-caption text-grey-7 q-mb-sm">Access level</div>
-              <div class="row q-col-gutter-sm">
-                <div class="col-6">
-                  <div
-                    class="access-option cursor-pointer rounded-borders q-pa-md"
-                    :class="box.access_level === 'private' ? 'access-option--active' : 'access-option--inactive'"
-                    @click="box.access_level = 'private'"
-                  >
-                    <q-icon name="lock" size="20px" class="q-mb-xs" />
-                    <div class="text-subtitle2">Private</div>
-                    <div class="text-caption text-grey-6">Only you</div>
-                  </div>
-                </div>
-                <div class="col-6">
-                  <div
-                    class="access-option cursor-pointer rounded-borders q-pa-md"
-                    :class="box.access_level === 'public' ? 'access-option--active' : 'access-option--inactive'"
-                    @click="box.access_level = 'public'"
-                  >
-                    <q-icon name="language" size="20px" class="q-mb-xs" />
-                    <div class="text-subtitle2">Public</div>
-                    <div class="text-caption text-grey-6">Anyone with an account</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <AccessLevelPicker v-model="box.access_level" />
           </q-card-section>
 
           <q-separator />
@@ -265,6 +238,8 @@ import LocationInput from 'src/components/LocationInput.vue'
 import { useItemsStore } from 'src/stores/items.store'
 import { getBoxPath } from 'src/utils/boxQr'
 import { getBoxPhotoUrls } from 'src/services/boxPhotos'
+import { errorText, formatDate, normalizeTags } from 'src/utils/format'
+import AccessLevelPicker from 'src/components/AccessLevelPicker.vue'
 
 const $q = useQuasar()
 const router = useRouter()
@@ -290,17 +265,6 @@ const itemCounts = ref({})
 const photoUrls = ref({})
 
 let searchDebounce = null
-
-const normalizeTags = (tags) => {
-  if (Array.isArray(tags)) return tags.filter(Boolean)
-  if (typeof tags === 'string') return tags.split(',').map((t) => t.trim()).filter(Boolean)
-  return []
-}
-
-const formatDate = (value) => {
-  if (!value) return '—'
-  return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
 
 // Refreshes overlap when someone types quickly, and responses can arrive
 // out of order. Each refresh takes a number, and only the newest one may
@@ -389,9 +353,6 @@ const handleBoxSearch = () => {
   }, 250)
 }
 
-const errorText = (error) =>
-  error?.response?.data?.message || error?.message || 'Something went wrong. Please try again.'
-
 // On failure the dialog stays open with the form intact so nothing is lost.
 const handleCreateBox = async () => {
   if (isCreating.value) return
@@ -462,21 +423,5 @@ onMounted(async () => {
 }
 .box-card__delete {
   margin-top: -6px;
-}
-
-.access-option {
-  border: 2px solid transparent;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.access-option--active {
-  border-color: var(--q-primary);
-  background-color: rgba(var(--q-primary-rgb, 25, 118, 210), 0.06);
-}
-.access-option--inactive {
-  border-color: #e0e0e0;
-  background-color: #fafafa;
-}
-.access-option--inactive:hover {
-  border-color: #bdbdbd;
 }
 </style>

@@ -214,41 +214,7 @@
               filled
               autogrow
             />
-            <div>
-              <div class="text-caption text-grey-7 q-mb-sm">Access level</div>
-              <div class="row q-col-gutter-sm">
-                <div class="col-6">
-                  <div
-                    class="access-option cursor-pointer rounded-borders q-pa-md"
-                    :class="
-                      boxDraft.access_level === 'private'
-                        ? 'access-option--active'
-                        : 'access-option--inactive'
-                    "
-                    @click="boxDraft.access_level = 'private'"
-                  >
-                    <q-icon name="lock" size="20px" class="q-mb-xs" />
-                    <div class="text-subtitle2">Private</div>
-                    <div class="text-caption text-grey-6">Only you</div>
-                  </div>
-                </div>
-                <div class="col-6">
-                  <div
-                    class="access-option cursor-pointer rounded-borders q-pa-md"
-                    :class="
-                      boxDraft.access_level === 'public'
-                        ? 'access-option--active'
-                        : 'access-option--inactive'
-                    "
-                    @click="boxDraft.access_level = 'public'"
-                  >
-                    <q-icon name="language" size="20px" class="q-mb-xs" />
-                    <div class="text-subtitle2">Public</div>
-                    <div class="text-caption text-grey-6">Anyone with an account</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <AccessLevelPicker v-model="boxDraft.access_level" />
             <q-input
               v-model="boxDraft.tags"
               label="Tags (comma-separated)"
@@ -463,6 +429,8 @@ import { useAuthStore } from 'src/stores/auth.store'
 import { supabase } from 'src/utils/supabase'
 import { getBoxPath } from 'src/utils/boxQr'
 import { getBoxPhotoUrls } from 'src/services/boxPhotos'
+import { errorText, formatDate, normalizeTags } from 'src/utils/format'
+import AccessLevelPicker from 'src/components/AccessLevelPicker.vue'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -525,28 +493,9 @@ const itemToEdit = ref({ id: null, name: '', description: '', tags: '' })
 const deleteDialog = ref(false)
 const itemToDelete = ref(null)
 
-const normalizeTags = (tags) => {
-  if (Array.isArray(tags)) return tags.filter(Boolean)
-  if (typeof tags === 'string')
-    return tags
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean)
-  return []
-}
-
 const formatTags = (tags) => {
   const values = normalizeTags(tags)
   return values.length ? values.join(', ') : ''
-}
-
-const formatDate = (value) => {
-  if (!value) return '—'
-  return new Date(value).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
 }
 
 const showAddItemDialog = () => {
@@ -649,9 +598,6 @@ const fetchBoxDetails = async () => {
     console.error('Error fetching box details:', error)
   }
 }
-
-const errorText = (error) =>
-  error?.response?.data?.message || error?.message || 'Something went wrong. Please try again.'
 
 const updateBox = async () => {
   if (isSavingBox.value) return
@@ -794,23 +740,5 @@ watch(
 }
 .action-tile--tinted {
   background-color: #f0f6fd;
-}
-
-.access-option {
-  border: 2px solid transparent;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
-}
-.access-option--active {
-  border-color: var(--q-primary);
-  background-color: rgba(var(--q-primary-rgb, 25, 118, 210), 0.06);
-}
-.access-option--inactive {
-  border-color: #e0e0e0;
-  background-color: #fafafa;
-}
-.access-option--inactive:hover {
-  border-color: #bdbdbd;
 }
 </style>

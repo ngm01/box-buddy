@@ -1,7 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import apiClient from 'src/utils/apiClient'
-
-const API_BASE = (process.env.API_BASE || 'https://api.boxbuddy.io').replace(/\/$/, '')
+import { API_BASE } from 'src/config/api.config'
 
 // RevenueCat's configure() must run once per app session; later user
 // switches go through logIn()/logOut(). identifiedUserId tracks which

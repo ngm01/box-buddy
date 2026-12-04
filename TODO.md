@@ -451,9 +451,12 @@ to apply. P0 (user-facing bugs) is done; see Done.
 - [x] README: fix the "inventoru" typo, replace the yarn instructions,
       correct the description of how production picks its base URL, and list
       every `.env.local` variable. Done 2026-12-04.
-- [ ] Remove duplicated helpers (`normalizeTags` ×4, `formatDate`,
+- [x] Remove duplicated helpers (`normalizeTags` ×4, `formatDate`,
       `errorText`, `API_BASE`) and the access-level picker that's copied
-      into two pages.
+      into two pages. Done 2026-12-04: `src/utils/format.js`,
+      `src/config/api.config.js`, `src/components/AccessLevelPicker.vue`
+      (now keyboard-selectable). `CreditsSheet`'s `formatDate` stays: it
+      uses the viewer's locale and a blank for no date.
 - [ ] Button-style audit (absorbs the "Regularize button styles" review
       item): list every `q-btn` variant in use and propose conventions for
       you to approve. The restyle waits for that.

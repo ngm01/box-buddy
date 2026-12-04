@@ -7,28 +7,14 @@ import { supabase } from 'src/utils/supabase'
 import { getBoxPath } from 'src/utils/boxQr'
 import { ilikeContains } from 'src/utils/postgrest'
 import { removeBoxPhotos } from 'src/services/boxPhotos'
+import { API_BASE } from 'src/config/api.config'
+import { normalizeTags } from 'src/utils/format'
 
-const API_BASE = (process.env.API_BASE || 'https://api.boxbuddy.io').replace(/\/$/, '')
 const BOXES_URL = `${API_BASE}/boxes/`
 
 // apiClient attaches the bearer token and handles 401s (sign out, back to login).
 export const useBoxesStore = defineStore('boxes', () => {
   const boxes = ref([])
-
-  const normalizeTags = (tags) => {
-    if (Array.isArray(tags)) {
-      return tags.map((tag) => String(tag).trim()).filter(Boolean)
-    }
-
-    if (typeof tags === 'string') {
-      return tags
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean)
-    }
-
-    return []
-  }
 
   // Blank locations are stored as null so they group as "Unsorted".
   const normalizeLocation = (location) => String(location ?? '').trim() || null

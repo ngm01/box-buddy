@@ -1,21 +1,7 @@
 import { defineStore } from 'pinia'
 import { supabase } from 'src/utils/supabase'
 import { ilikeContains } from 'src/utils/postgrest'
-
-const normalizeTags = (tags) => {
-  if (Array.isArray(tags)) {
-    return tags.map((tag) => String(tag).trim()).filter(Boolean)
-  }
-
-  if (typeof tags === 'string') {
-    return tags
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter(Boolean)
-  }
-
-  return []
-}
+import { normalizeTags } from 'src/utils/format'
 
 export const useItemsStore = defineStore('items', () => {
   const fetchItemsByBox = async (boxId, searchTerm = '') => {

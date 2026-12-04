@@ -6,8 +6,8 @@ import { CREDITS_PER_PHOTO } from 'src/constants/credits'
 import apiClient from 'src/utils/apiClient'
 import { useAuthStore } from 'src/stores/auth.store'
 import { replaceBoxPhoto } from 'src/services/boxPhotos'
-
-const API_BASE = (process.env.API_BASE || 'https://api.boxbuddy.io').replace(/\/$/, '')
+import { API_BASE } from 'src/config/api.config'
+import { normalizeTags } from 'src/utils/format'
 
 /**
  * Shared state + behaviour for the Add Items flow.
@@ -44,12 +44,6 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
   const isSaving = ref(false)
 
   // ── By Hand ────────────────────────────────────────────────────────────────
-
-  const normalizeTags = (str) =>
-    str
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean)
 
   /**
    * Stage the form contents onto the session list.
