@@ -51,7 +51,8 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       5. Location: give two boxes a location (one typed, one picked from
          the suggestions); the list groups them, with "Unsorted" last.
 - [ ] **[You]** Print a Small label on an Avery 5160 sheet, plus one from
-      the iOS app, and scan both. Web printing places one label at the
+      the iOS app, and scan both. Web label printed and scanned 2026-12-04;
+      iOS print still to do. Web printing places one label at the
       sheet's top-left corner; filling a whole sheet is not built.
 
 ## AWS access and secrets (in progress, started 2026-11-01)
