@@ -1,79 +1,86 @@
-# box-buddy (box-buddy)
+# Box Buddy
 
-inventoru tracking app
+Inventory tracking app: label boxes with QR codes, then scan a box to see
+what's in it. Vue 3 + Quasar 2 + Vite, shipped as a web app and an iOS app
+(Capacitor 7). Backend is Supabase plus AWS Lambdas behind
+`https://api.boxbuddy.io`.
 
-## Install the dependencies
+The live task list is [`TODO.md`](TODO.md).
+
+## Setup
+
+Use **Node 24**. `@quasar/app-vite` only accepts even-numbered Node majors,
+so Node 23 and 25 break `quasar dev`.
+
 ```bash
-yarn
-# or
 npm install
 ```
 
-### Start the app in development mode (hot-code reloading, error reporting, etc.)
-```bash
-quasar dev
-```
+Create `.env.local` in the project root (Quasar inlines every key at build
+time; see "Environment variables" below).
 
+## Commands
 
-### Lint the files
 ```bash
-yarn lint
-# or
+npx quasar dev                       # web dev server with hot reload
+npx quasar dev -m capacitor -T ios   # iOS on a device, live reload from your Mac
+npx quasar build                     # production web build into dist/spa
+npx quasar build -m capacitor -T ios --skip-pkg   # iOS build without opening Xcode
 npm run lint
-```
-
-
-### Format the files
-```bash
-yarn format
-# or
 npm run format
+npm test                             # Vitest unit tests (tests/)
 ```
 
+For iOS live reload, pick the Mac's LAN IP when asked, then press Run in Xcode
+once. The installed app loads from that dev server, so it shows a blank
+screen if the server stops or the Mac's IP changes. The iOS project lives in
+`src-capacitor/`; there is no root `ios/` folder.
 
-### Build the app for production
-```bash
-quasar build
-```
+## Environment variables
 
-## Environment configuration
+All go in `.env.local` (never commit it).
 
-`src/config/app.config.js` centralizes app URL configuration for links and QR code targets.
+| Variable                   | Needed for         | Notes                                                                          |
+| -------------------------- | ------------------ | ------------------------------------------------------------------------------ |
+| `SUPABASE_URL`             | everything         | `https://<project>.supabase.co`                                                |
+| `SUPABASE_KEY`             | everything         | The **publishable** key. Never the secret/service-role key.                    |
+| `WEB_BASE_URL` or `DOMAIN` | creating boxes     | Required outside production (see below). `DOMAIN` is the older, bare-host form. |
+| `API_BASE`                 | optional           | Defaults to `https://api.boxbuddy.io`.                                         |
+| `REVENUECAT_APPLE_API_KEY` | iOS purchases      | RevenueCat public Apple key, `appl_...`.                                       |
+| `REVENUECAT_GOOGLE_API_KEY`| Android purchases  | Not used yet.                                                                  |
 
-### Required variables
+`GOOGLE_VISION_API_KEY` may still be in older `.env.local` files; nothing
+reads it any more.
 
-- `NODE_ENV`
-  - `production`: the app always uses `https://boxbuddy.io` for web links, regardless of any overrides.
-  - non-production: `WEB_BASE_URL` or `DOMAIN` must be set to create QR URLs.
-- `WEB_BASE_URL` (recommended for non-production)
-  - Full origin preferred (for example: `https://staging.boxbuddy.io`).
-  - If protocol is omitted, `https://` is assumed.
-- `DOMAIN` (legacy fallback for non-production)
-  - Domain only (for example: `staging.boxbuddy.io`).
+### Which web URL the app uses
 
-### Deployment expectations
+`src/config/app.config.js` resolves one base URL for links and for the
+legacy `qr_code_url` column.
 
-- **Production**
-  - Set `NODE_ENV=production`.
-  - Expected public web URL is always `https://boxbuddy.io`.
-  - If `WEB_BASE_URL`/`DOMAIN` are set to anything else, the app logs a structured warning and ignores the override.
-- **Staging/Development**
-  - Set either `WEB_BASE_URL` or `DOMAIN`.
-  - Missing values trigger a structured error and QR creation fails fast with a user-visible message.
-  - A safe fallback to `https://boxbuddy.io` is still available for non-QR link generation.
+- **Production builds** (`NODE_ENV=production`): `WEB_BASE_URL`/`DOMAIN` is
+  used only if it's in `ALLOWED_PROD_BASE_URLS` (`https://boxbuddy.io` and
+  `https://dev.boxbuddy.io`). Anything else, or nothing, falls back to
+  `https://boxbuddy.io` and logs a warning.
+- **Everything else**: `WEB_BASE_URL`/`DOMAIN` is used as given. If neither is
+  set, creating a box fails with a configuration error.
 
-### Customize the configuration
-See [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-js).
+Printed labels don't depend on this: they always encode
+`https://boxbuddy.io/b/<short_id>`, which never changes when a box or its
+owner is renamed.
 
-## QR deep-link auth behavior
+## QR links and access
 
-When opening `/boxes/:display_name/:box_name` from a QR code:
+- `/b/:short_id` resolves through the `get_box_by_short_id` RPC and forwards
+  to `/boxes/:display_name/:box_name`. Older labels with the name URL still
+  work.
+- Signed-out visitors go to `/login` and come back to the box after signing
+  in. In the iOS app, `App.vue` handles the same links from `appUrlOpen`.
+- `BoxDetailPage` checks `get_box_access_status`: `200` shows the box, `403`
+  says the box exists but you don't have access, `404` says it doesn't
+  exist.
 
-- **Web entry (browser):** if the user is not authenticated, the router redirects to `/login`. After sign-in, the app should re-open the link route.
-- **App entry (Capacitor deep-link):** if unauthenticated, route to login first; after login, navigate to the original box deep link.
-- For authenticated users, `BoxDetailPage` resolves access through `get_box_access_status` and renders:
-  - `200` -> box contents.
-  - `403` -> explicit "valid QR but no access" message.
-  - `404` -> explicit not-found message.
+## More
 
-This behavior ensures users can distinguish "missing box" vs "existing box without permission".
+- `CLAUDE.md`: architecture notes (auth, RLS, credits, Lambdas).
+- `backend/Supabase/migrations/`: database schema changes and RLS policies.
+- `backend/lambdas/`: source for the `api.boxbuddy.io` Lambdas.

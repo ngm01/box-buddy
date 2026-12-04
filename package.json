@@ -1,7 +1,7 @@
 {
   "name": "box-buddy",
   "version": "0.0.1",
-  "description": "inventoru tracking app",
+  "description": "Inventory tracking app",
   "productName": "box-buddy",
   "author": "ngm01 <nathaniel.g.moore@gmail.com>",
   "type": "module",
