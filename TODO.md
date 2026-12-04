@@ -406,8 +406,8 @@ apply. DNS and IAM changes are deliberately left out of `boxbuddy-deploy`.
 
 ### Requested 2026-12-04
 
-- [ ] **[Claude]** Account page (web): style the Delete Account button to
-      match Log Out.
+- [x] **[Claude]** Account page (web): style the Delete Account button to
+      match Log Out. Done 2026-12-04 (`7e31789`).
 - [ ] **[You + Claude]** Simplify the add-items workflow: too many clicks.
       Walk through what it should look like together before building.
 - [ ] **[You + Claude]** Mobile add-items workflow looks janky next to the
@@ -473,8 +473,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
 - [ ] **[You: Supabase]** Confirm `202606070001_signup_bonus_credits.sql` is
       applied (new users get 20 credits). Without it, new users start at 0
       and can't scan. The file is gitignored, so it's only on your machine.
-- [ ] **[You: Supabase]** Check whether `items.box_id` has a foreign key to
-      `boxes.id`:
+- [x] **[You: Supabase]** Check whether `items.box_id` has a foreign key to
+      `boxes.id`. Yes (`items_box_id_fkey`, now `on delete cascade`); the
+      box list counts items in one request since 2026-12-04:
       ```sql
       select conname from pg_constraint
       where conrelid = 'public.items'::regclass and contype = 'f';

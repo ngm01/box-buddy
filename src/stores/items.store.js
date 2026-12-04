@@ -36,30 +36,20 @@ export const useItemsStore = defineStore('items', () => {
     return data || []
   }
 
-  // Returns { [boxId]: itemCount }. PostgREST caps every response (1,000 rows
-  // by default), so a single request undercounts once the boxes hold more
-  // items than that. Page through until the exact total has been read; the
-  // order keeps pages from overlapping.
+  // Returns { [boxId]: itemCount }. Counting in the database avoids reading
+  // item rows, which PostgREST caps at 1,000 per response.
   const countItemsByBox = async (boxIds) => {
     const counts = {}
     if (!boxIds.length) return counts
 
-    let total = Infinity
-    let from = 0
-    while (from < total) {
-      const { data, count, error } = await supabase
-        .from('items')
-        .select('box_id', { count: 'exact' })
-        .in('box_id', boxIds)
-        .order('id')
-        .range(from, from + 999)
-      if (error) throw error
-      if (!data.length) break
-
-      for (const row of data) counts[row.box_id] = (counts[row.box_id] || 0) + 1
-      total = count ?? 0
-      from += data.length
-    }
+    // One request: PostgREST embeds a per-box count through the
+    // items.box_id → boxes.id foreign key (items_box_id_fkey).
+    const { data, error } = await supabase
+      .from('boxes')
+      .select('id, items(count)')
+      .in('id', boxIds)
+    if (error) throw error
+    for (const row of data) counts[row.id] = row.items?.[0]?.count ?? 0
     return counts
   }
 
