@@ -430,8 +430,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
       are in §4.
 - [ ] `boxBuddyPaymentsCheckout`: take the return origin from the request
       and check it against an allowlist (apex, dev, localhost), falling back
-      to `WEB_APP_URL`, so one deploy serves dev and prod. Deploying it is
-      yours; see §5.
+      to `WEB_APP_URL`, so one deploy serves dev and prod. **Code done
+      2026-12-04** (`pickReturnOrigin`; extra origins via optional
+      `ALLOWED_RETURN_ORIGINS`). Deploy waits for your approval; see §5.
 - [ ] `dev` → `main` release: review the diff (about 107 files) and draft
       the PR. Claude opens it only when you say so, and merging is yours;
       see §5 (`ALLOWED_PROD_BASE_URLS`).

@@ -9,7 +9,10 @@
 //   SUPABASE_ANON_KEY          anon (publishable) key — only used to verify the
 //                              caller's JWT via auth.getUser(); this function
 //                              needs no elevated Supabase access
-//   WEB_APP_URL                e.g. https://boxbuddy.io (success/cancel redirect target)
+//   WEB_APP_URL                e.g. https://boxbuddy.io: the success/cancel redirect
+//                              target when the request's Origin isn't allowed
+//   ALLOWED_RETURN_ORIGINS     optional, comma-separated extra origins to send
+//                              Stripe back to (the defaults are below)
 //   STRIPE_PRICE_CREDITS_50    price_... for the $4.99 pack
 //   STRIPE_PRICE_CREDITS_200   price_... for the $14.99 pack
 //   STRIPE_PRICE_CREDITS_600   price_... for the $34.99 pack
@@ -60,6 +63,27 @@ const getClients = async () => {
   return clients
 }
 
+// Stripe sends the buyer back to the site they started from, so one deploy
+// serves prod, dev and local dev. Anything else falls back to WEB_APP_URL,
+// so a forged Origin can't make Stripe redirect to an arbitrary site.
+const DEFAULT_RETURN_ORIGINS = [
+  'https://boxbuddy.io',
+  'https://www.boxbuddy.io',
+  'https://dev.boxbuddy.io',
+]
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/
+
+export const pickReturnOrigin = (origin, env = process.env) => {
+  const fallback = (env.WEB_APP_URL || 'https://boxbuddy.io').replace(/\/$/, '')
+  if (!origin) return fallback
+  const extra = (env.ALLOWED_RETURN_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+  const allowed = [...DEFAULT_RETURN_ORIGINS, ...extra]
+  return allowed.includes(origin) || LOCAL_ORIGIN.test(origin) ? origin : fallback
+}
+
 const response = (statusCode, body) => ({
   statusCode,
   headers: { 'Content-Type': 'application/json' },
@@ -96,7 +120,7 @@ export const handler = async (event) => {
     return response(500, { error: 'Server configuration error' })
   }
 
-  const webAppUrl = (process.env.WEB_APP_URL || 'https://boxbuddy.io').replace(/\/$/, '')
+  const webAppUrl = pickReturnOrigin(event.headers?.origin || event.headers?.Origin)
 
   try {
     const session = await clients.stripe.checkout.sessions.create({
