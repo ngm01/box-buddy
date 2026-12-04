@@ -583,6 +583,11 @@ Start T24/T25 early because they wait on Apple.
 - [x] **[You: AWS]** Add `capacitor://localhost` to the **prod** uploads
       bucket's CORS, the same fix that was applied to `boxbuddy-uploads-dev`
       on 2026-10-17. Done 2026-11-16 by Claude.
+- [ ] **[Claude, on approval]** Add `capacitor://localhost` to
+      `BoxBuddyAPI`'s CORS `AllowOrigins` (API Gateway `en2q8yrcrg`). Found
+      2026-12-04: a standalone iOS build loads no boxes because the
+      preflight from that origin gets no allow header. Live-reload dev works
+      only because the LAN dev-server origin is listed.
 - [ ] **T34 [You]** Make one real $4.99 purchase and confirm the credits land.
 - [ ] **T35 [You: ASC]** Submit the IAPs with the next app version.
 - [ ] **T36 [You]** Make one real purchase in the App Store build.
