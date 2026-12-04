@@ -41,6 +41,36 @@ export const useAuthStore = defineStore('auth', () => {
     }
   })
 
+  // The persisted session's user metadata is a snapshot from the last token
+  // refresh, so a display name changed on another device stays stale here for
+  // up to an hour (and new boxes would get the old name in their URLs).
+  // Compare with the server on load and when the app comes back to the
+  // foreground; on a mismatch, refresh the session so storage, the JWT and
+  // this store all pick up the new metadata.
+  const USER_SYNC_MIN_INTERVAL_MS = 30_000
+  let lastUserSync = 0
+  const syncUserFromServer = async () => {
+    if (!user.value || Date.now() - lastUserSync < USER_SYNC_MIN_INTERVAL_MS) return
+    lastUserSync = Date.now()
+    try {
+      const { data, error } = await supabase.auth.getUser()
+      if (error || !data?.user) return
+      const fresh = data.user.user_metadata?.display_name
+      if (fresh && fresh !== user.value?.user_metadata?.display_name) {
+        const { error: refreshError } = await supabase.auth.refreshSession()
+        if (refreshError) user.value = data.user
+      }
+    } catch (err) {
+      console.warn('Could not re-check the signed-in user', err)
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncUserFromServer()
+    })
+  }
+
   // Hydrates the store from the persisted Supabase session and
   // returns true if a valid session exists.
   //
@@ -66,6 +96,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       user.value = session?.user ?? null
       accessToken.value = session?.access_token ?? null
+      if (session) syncUserFromServer()
       return !!session
     } catch (err) {
       console.error('Session check failed:', err)
