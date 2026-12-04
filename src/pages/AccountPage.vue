@@ -143,15 +143,15 @@
       Log out
     </button>
 
-    <q-btn
-      flat
-      color="negative"
-      icon="delete_forever"
-      label="Delete account"
-      class="q-mt-xl"
-      :disable="isDeleting"
+    <button
+      type="button"
+      class="account-page__logout"
+      :disabled="isDeleting"
       @click="openDeleteDialog"
-    />
+    >
+      <q-icon name="delete_forever" size="22px" />
+      Delete account
+    </button>
 
     <MessageDialog
       v-model="confirmOpen"
