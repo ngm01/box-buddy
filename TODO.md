@@ -436,11 +436,15 @@ to apply. P0 (user-facing bugs) is done; see Done.
 - [ ] `dev` → `main` release: review the diff (about 107 files) and draft
       the PR. Claude opens it only when you say so, and merging is yours;
       see §5 (`ALLOWED_PROD_BASE_URLS`).
-- [ ] Vitest unit tests for `parseBoxQrUrl`, `getBoxQrValue`,
+- [x] Vitest unit tests for `parseBoxQrUrl`, `getBoxQrValue`,
       `ilikeContains`, `authErrors` and the `app.config` URL rules, and for
       the three Lambda handlers with mocked Supabase and Stripe. Replace the
       no-op `npm test` and run it in CI. The Playwright checks used for P0
       (fake backend, built SPA) could become an e2e suite here too.
+      Done 2026-12-04: 45 tests in `tests/unit/` and `tests/lambdas/`
+      (checkout and both webhooks; the SDKs are stubbed because Lambda
+      `node_modules` are gitignored). `npm test` runs them, and so does CI.
+      e2e not started.
 
 **P2: docs and cleanup**
 

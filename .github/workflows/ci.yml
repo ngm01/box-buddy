@@ -32,6 +32,8 @@ jobs:
 
       - run: npm run lint
 
+      - run: npm test
+
       # No .env.local here: the bundle only needs the Supabase/API values at
       # runtime, so the build itself succeeds without them.
       - run: npx quasar build
