@@ -60,7 +60,13 @@ export default defineConfig((ctx) => {
       // polyfillModulePreload: true,
       // distDir
 
-      // extendViteConf (viteConf) {},
+      // Pre-bundle jsqr at startup. It's only imported by the lazy /scan
+      // route, so Vite otherwise finds it mid-session, re-optimizes, and the
+      // app gets a 504 "Importing a module script failed" on the scan page.
+      extendViteConf (viteConf) {
+        viteConf.optimizeDeps = viteConf.optimizeDeps || {}
+        viteConf.optimizeDeps.include = [...(viteConf.optimizeDeps.include || []), 'jsqr']
+      },
       // viteVuePluginOptions: {},
 
       // The ESLint checker is skipped in Capacitor dev: its worker thread's
