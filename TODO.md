@@ -483,7 +483,10 @@ to apply. P0 (user-facing bugs) is done; see Done.
       If it does, **[Claude]** switches the box list's item counts to one
       `boxes?select=id,items(count)` request. Today they're read 1,000 rows
       at a time, because PostgREST embedding needs that foreign key.
-- [ ] **[You]** Check whether "Your boxes" lists other users' public boxes.
+- [x] **[You]** Check whether "Your boxes" lists other users' public boxes.
+      Answered from the code 2026-12-04: yes (the proxy adds no filter, and
+      RLS allows public and shared boxes). `fetchBoxes` now filters on
+      `user_id`.
       `fetchBoxes()` doesn't filter by `user_id`, and RLS lets any signed-in
       user read public boxes. Unless the `/boxes/` API Gateway route adds a
       filter, those boxes show up. To test, make a public box as one user,

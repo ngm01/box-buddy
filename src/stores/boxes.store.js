@@ -76,7 +76,12 @@ export const useBoxesStore = defineStore('boxes', () => {
   const fetchBoxes = async (searchTerm = '') => {
     const fetchId = ++latestFetch
     try {
+      // RLS also returns public boxes and boxes shared with this user, so
+      // filter to the owner's own, or "Your boxes" lists other people's.
+      const userId = useAuthStore().user?.id
+      if (!userId) throw new Error('User not authenticated')
       const params = new URLSearchParams()
+      params.set('user_id', `eq.${userId}`)
       params.set('order', 'date_updated.desc.nullslast,created_time.desc.nullslast')
 
       if (searchTerm?.trim()) {
