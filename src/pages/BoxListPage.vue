@@ -233,7 +233,10 @@
           <div class="text-h6">Delete box</div>
         </q-card-section>
         <q-card-section>
-          <p>You are about to delete <strong>{{ selectedBox?.name }}</strong>.</p>
+          <p>
+            You are about to delete <strong>{{ selectedBox?.name }}</strong> and all the items
+            in it.
+          </p>
           <p>Are you sure? This cannot be undone.</p>
         </q-card-section>
         <q-card-actions align="right">
