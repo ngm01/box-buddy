@@ -24,41 +24,34 @@ Reference docs (not task lists): `docs/payments-flow.md`,
 All **[Claude]** unless tagged; migrations need **[You: Supabase]** to apply,
 Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
 
-- [ ] **[You: Supabase]** Apply `202610310001_box_short_id.sql` (adds
-      `boxes.short_id` and `get_box_by_short_id`). **Until it runs, the box
-      page and QR dialog still work but labels fall back to name URLs, and
-      `/b/...` links show "not found".** Then open a box's QR dialog, scan
-      the code with the in-app scanner, and open `/b/<id>` in a browser.
-      **[You: AWS]** Check that Amplify's SPA rewrite sends `/b/*` to
-      `index.html` (it should, if the rule is a catch-all).
-- [ ] **[You: Supabase]** Apply `202610310002_box_name_unique_ignore_case.sql`
-      after the short-id migration. If it stops with a list of clashing
-      names, rename one box in each group in the app and run it again. Then
-      try creating "garage" next to "Garage": the name field should say
-      it's taken.
-- [ ] **[You: Supabase]** Apply `202610310003_change_display_name.sql`
-      (after the short-id migration). Then change your display name on the
-      Account page: the header greeting, new boxes and box links should all
-      use the new name, and an old `/b/...` label should still open its box.
-- [ ] **[You]** Print a Small label on an Avery 5160 sheet, plus one from
-      the iOS app, and scan both. Web printing places one label at the
-      sheet's top-left corner; filling a whole sheet is not built.
-- [ ] **[You: Supabase]** Apply `202610310005_box_photos.sql` (creates the
-      private `box-photos` bucket, its storage policies and
-      `boxes.photo_path`). Until it runs, saving scanned items shows "Items
-      saved, but the box photo couldn't be kept". Then scan a photo into a
-      box and check the thumbnail on the box page and the box list, the
-      full-size view, and that deleting the box removes its file from the
-      bucket.
+- [x] **[You: Supabase]** Apply the five 2026-10-31 migrations
+      (`…0001_box_short_id`, `…0002_box_name_unique_ignore_case`,
+      `…0003_change_display_name`, `…0004_box_location`,
+      `…0005_box_photos`). Applied 2026-12-03. Claude checked with the
+      publishable key: `boxes.short_id`, `location` and `photo_path` exist,
+      `get_box_by_short_id` answers, and `change_display_name` exists (anon
+      is denied, as intended). Amplify's `box-buddy` app has the catch-all
+      `/<*>` → `/index.html` rewrite, so `/b/*` is covered.
 - [x] **[You: AWS]** Add an S3 lifecycle rule on the uploads buckets (dev and
       prod) that expires objects after 1 day. Scan uploads are only needed
       for identify; the kept copy lives in Supabase. Done 2026-11-16 by
       Claude: rule `expire-scan-uploads-1d` on both buckets.
-- [ ] **[You: Supabase]** Apply `202610310004_box_location.sql`. Then
-      give two boxes a location (one typed, one picked from the
-      suggestions) and check the box list groups them, with "Unsorted"
-      last. **[Claude]** Not yet checked in a browser; the app works without
-      the migration (location is only sent when set or changed).
+- [ ] **[You]** Try the new features in the app (~15 min):
+      1. QR: open a box's QR dialog, scan it with the in-app scanner, and
+         open `/b/<id>` in a browser.
+      2. Names: create "garage" next to "Garage"; the name field should
+         say it's taken.
+      3. Display name: change it on the Account page; the header, new boxes
+         and box links use the new name, and an old `/b/...` label still
+         opens its box.
+      4. Photos: scan a photo into a box; check the thumbnail (box page and
+         list), the full-size view, and that deleting the box removes its
+         file from the `box-photos` bucket.
+      5. Location: give two boxes a location (one typed, one picked from
+         the suggestions); the list groups them, with "Unsorted" last.
+- [ ] **[You]** Print a Small label on an Avery 5160 sheet, plus one from
+      the iOS app, and scan both. Web printing places one label at the
+      sheet's top-left corner; filling a whole sheet is not built.
 
 ## AWS access and secrets (in progress, started 2026-11-01)
 
