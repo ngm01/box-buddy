@@ -36,7 +36,8 @@ Lambda or S3 changes need **[You: AWS]** to deploy. In dependency order.
       prod) that expires objects after 1 day. Scan uploads are only needed
       for identify; the kept copy lives in Supabase. Done 2026-11-16 by
       Claude: rule `expire-scan-uploads-1d` on both buckets.
-- [ ] **[You]** Try the new features in the app (~15 min):
+- [x] **[You]** Try the new features in the app (~15 min). All five passed
+      2026-12-04, after fixes `5e023da`, `c4012fa` and `1527980`:
       1. QR: open a box's QR dialog, scan it with the in-app scanner, and
          open `/b/<id>` in a browser.
       2. Names: create "garage" next to "Garage"; the name field should
@@ -402,6 +403,18 @@ apply. DNS and IAM changes are deliberately left out of `boxbuddy-deploy`.
       Then turn **Secure email change** back on (Auth → Sign In / Providers
       → Email). It was turned off on 2026-10-27 because the built-in sender
       never delivered the old-address confirmation, leaving changes stuck.
+
+### Requested 2026-12-04
+
+- [ ] **[Claude]** Account page (web): style the Delete Account button to
+      match Log Out.
+- [ ] **[You + Claude]** Simplify the add-items workflow: too many clicks.
+      Walk through what it should look like together before building.
+- [ ] **[You + Claude]** Mobile add-items workflow looks janky next to the
+      web view; improve its UX. Do this with the simplification above.
+- [ ] **[Claude]** Give the account `hello@ngm01.com` unlimited credits.
+      Decide how first (e.g. a large grant in `credit_transactions`, or an
+      unlimited flag the `/identify` Lambda checks).
 
 ### Code review fixes, 2026-10-28 (in progress)
 

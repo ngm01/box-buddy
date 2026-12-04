@@ -95,11 +95,23 @@
           >
             <q-tooltip>View photo</q-tooltip>
           </q-img>
-          <q-icon v-else name="archive" size="44px" color="grey-5" class="q-mr-md flex-shrink-0 q-mt-xs" />
+          <q-icon
+            v-else
+            name="archive"
+            size="44px"
+            color="grey-5"
+            class="q-mr-md flex-shrink-0 q-mt-xs"
+          />
           <div class="col overflow-hidden">
             <div class="row items-center q-mb-xs">
               <h1 class="text-h5 text-weight-bold q-ma-none q-mr-sm">{{ box.name }}</h1>
-              <q-chip dense size="sm" :icon="box.access_level === 'private' ? 'lock' : 'language'" color="grey-2" text-color="grey-7">
+              <q-chip
+                dense
+                size="sm"
+                :icon="box.access_level === 'private' ? 'lock' : 'language'"
+                color="grey-2"
+                text-color="grey-7"
+              >
                 {{ box.access_level === 'private' ? 'Private' : 'Public' }}
               </q-chip>
             </div>
@@ -121,7 +133,8 @@
                   text-color="grey-8"
                   icon="label"
                   class="q-ma-none"
-                >{{ tag }}</q-chip>
+                  >{{ tag }}</q-chip
+                >
               </template>
               <span v-else class="text-caption text-grey-5">Untagged</span>
             </div>
@@ -145,7 +158,7 @@
             <q-btn
               color="primary"
               icon="add"
-              label="Add item"
+              label="Add items"
               stack
               no-caps
               unelevated
@@ -194,14 +207,24 @@
               :error-message="nameError || undefined"
               @update:model-value="nameError = ''"
             />
-            <q-input v-model="boxDraft.description" label="Description" type="textarea" filled autogrow />
+            <q-input
+              v-model="boxDraft.description"
+              label="Description"
+              type="textarea"
+              filled
+              autogrow
+            />
             <div>
               <div class="text-caption text-grey-7 q-mb-sm">Access level</div>
               <div class="row q-col-gutter-sm">
                 <div class="col-6">
                   <div
                     class="access-option cursor-pointer rounded-borders q-pa-md"
-                    :class="boxDraft.access_level === 'private' ? 'access-option--active' : 'access-option--inactive'"
+                    :class="
+                      boxDraft.access_level === 'private'
+                        ? 'access-option--active'
+                        : 'access-option--inactive'
+                    "
                     @click="boxDraft.access_level = 'private'"
                   >
                     <q-icon name="lock" size="20px" class="q-mb-xs" />
@@ -212,7 +235,11 @@
                 <div class="col-6">
                   <div
                     class="access-option cursor-pointer rounded-borders q-pa-md"
-                    :class="boxDraft.access_level === 'public' ? 'access-option--active' : 'access-option--inactive'"
+                    :class="
+                      boxDraft.access_level === 'public'
+                        ? 'access-option--active'
+                        : 'access-option--inactive'
+                    "
                     @click="boxDraft.access_level = 'public'"
                   >
                     <q-icon name="language" size="20px" class="q-mb-xs" />
@@ -238,18 +265,35 @@
                 :loading="isSavingBox"
                 :disable="isSavingBox"
               />
-              <q-btn flat color="grey-7" label="Cancel" :disable="isSavingBox" @click="cancelEdit" />
+              <q-btn
+                flat
+                color="grey-7"
+                label="Cancel"
+                :disable="isSavingBox"
+                @click="cancelEdit"
+              />
             </div>
           </q-form>
         </q-card-section>
       </q-card>
 
-      <AddItemDialog v-if="isOwner" :boxId="box.id" :boxName="box.name" ref="addItemDialog" @item-added="onItemsAdded" />
+      <AddItemDialog
+        v-if="isOwner"
+        :boxId="box.id"
+        :boxName="box.name"
+        ref="addItemDialog"
+        @item-added="onItemsAdded"
+      />
 
       <!-- Full-size box photo -->
       <q-dialog v-model="showPhoto">
         <q-card style="width: 720px; max-width: 95vw">
-          <q-img :src="photoUrl" :alt="`Photo of ${box.name}`" fit="contain" style="max-height: 80vh" />
+          <q-img
+            :src="photoUrl"
+            :alt="`Photo of ${box.name}`"
+            fit="contain"
+            style="max-height: 80vh"
+          />
           <q-card-actions align="right">
             <q-btn flat label="Close" v-close-popup />
           </q-card-actions>
@@ -301,7 +345,8 @@
                       text-color="grey-8"
                       icon="label"
                       class="q-ma-none"
-                    >{{ tag }}</q-chip>
+                      >{{ tag }}</q-chip
+                    >
                   </template>
                   <span v-else class="text-caption text-grey-5">Untagged</span>
                 </div>
@@ -316,10 +361,24 @@
                 </div>
               </div>
               <div v-if="isOwner" class="row items-start q-gutter-x-xs q-ml-sm flex-shrink-0">
-                <q-btn flat round dense icon="edit" color="grey-6" @click.stop="openEditItemDialog(item)">
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="edit"
+                  color="grey-6"
+                  @click.stop="openEditItemDialog(item)"
+                >
                   <q-tooltip>Edit</q-tooltip>
                 </q-btn>
-                <q-btn flat round dense icon="delete" color="grey-6" @click.stop="confirmItemDelete(item.id)">
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="delete"
+                  color="grey-6"
+                  @click.stop="confirmItemDelete(item.id)"
+                >
                   <q-tooltip>Delete</q-tooltip>
                 </q-btn>
               </div>
@@ -338,7 +397,13 @@
           <q-separator />
           <q-card-section class="q-gutter-y-md">
             <q-input v-model="itemToEdit.name" label="Name" filled />
-            <q-input v-model="itemToEdit.description" label="Description" type="textarea" filled autogrow />
+            <q-input
+              v-model="itemToEdit.description"
+              label="Description"
+              type="textarea"
+              filled
+              autogrow
+            />
             <q-input
               v-model="itemToEdit.tags"
               label="Tags (comma-separated)"
@@ -462,7 +527,11 @@ const itemToDelete = ref(null)
 
 const normalizeTags = (tags) => {
   if (Array.isArray(tags)) return tags.filter(Boolean)
-  if (typeof tags === 'string') return tags.split(',').map((t) => t.trim()).filter(Boolean)
+  if (typeof tags === 'string')
+    return tags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
   return []
 }
 
@@ -473,7 +542,11 @@ const formatTags = (tags) => {
 
 const formatDate = (value) => {
   if (!value) return '—'
-  return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(value).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
 }
 
 const showAddItemDialog = () => {
@@ -725,7 +798,9 @@ watch(
 
 .access-option {
   border: 2px solid transparent;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 .access-option--active {
   border-color: var(--q-primary);
