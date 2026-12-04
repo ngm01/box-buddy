@@ -258,10 +258,10 @@ user held all three, a read-only login could also get admin credentials.
         Claude (Lambda can't decrypt them for the caller). They hold no
         secrets now, so this could be narrowed to allow decrypts via Lambda
         if Claude needs to see config. Fine to leave.
-      - [ ] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
+      - [x] Scan uploads are saved as `….jpg.jpg`: `/uploads/presign` keeps
         the extension in `originalName` and adds another. Harmless. Fixed
-        and deployed by Claude 2026-11-16 (`5e0e996`); confirm with one
-        scan.
+        and deployed by Claude 2026-11-16 (`5e0e996`). Confirmed 2026-12-03:
+        a new scan in `boxbuddy-uploads-dev` ends in a single `.jpg`.
       - [x] **The proxies log tokens.** Counted 2026-11-15 without reading
         the values: `boxBuddyProxySupabase` logged every request's headers,
         so 241 lines hold a user JWT (1-hour tokens, all expired by now).
