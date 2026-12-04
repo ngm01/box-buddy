@@ -459,7 +459,9 @@ to apply. P0 (user-facing bugs) is done; see Done.
       uses the viewer's locale and a blank for no date.
 - [ ] Button-style audit (absorbs the "Regularize button styles" review
       item): list every `q-btn` variant in use and propose conventions for
-      you to approve. The restyle waits for that.
+      you to approve. The restyle waits for that. **Proposal ready
+      2026-12-04: `docs/button-audit.md`** (74 buttons, 36 variants → 5
+      roles). Waiting on your approval.
 
 ## 2. Unverified, needs a database or AWS check
 
