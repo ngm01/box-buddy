@@ -50,6 +50,12 @@ const routes = [
   },
 
   {
+    // Public: the App Store listing links here.
+    path: '/privacy',
+    component: () => import('pages/PrivacyPage.vue'),
+    meta: { title: 'Privacy Policy' },
+  },
+  {
     path: '/forgot-password',
     component: () => import('pages/ForgotPasswordPage.vue'),
   },

@@ -71,6 +71,9 @@
       />
     </q-form>
     <div class="q-mt-md text-center">Already have an account? <router-link to="/login">Log in</router-link></div>
+    <div class="q-mt-sm text-center text-caption text-grey-7">
+      By signing up you agree to our <router-link to="/privacy">Privacy Policy</router-link>.
+    </div>
   </div>
 </template>
 

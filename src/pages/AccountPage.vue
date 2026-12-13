@@ -153,6 +153,10 @@
       Delete account
     </button>
 
+    <div class="q-mt-lg text-center">
+      <router-link to="/privacy" class="text-caption text-grey-7">Privacy Policy</router-link>
+    </div>
+
     <MessageDialog
       v-model="confirmOpen"
       title="Log out of Box Buddy?"
