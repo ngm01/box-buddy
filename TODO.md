@@ -19,6 +19,35 @@ Reference docs (not task lists): `docs/payments-flow.md`,
 
 ---
 
+## 0. Waiting on the LLC (decided 2026-12-13)
+
+**Rule:** anything that asks for a legal business entity, EIN, business bank
+account or tax form waits until the LLC exists. Filing is planned for early
+January 2027. Everything not listed here can go ahead now.
+
+Once the LLC is filed, in this order:
+
+- [ ] **[You]** File the LLC, then get its EIN from the IRS (free, online,
+      same day).
+- [ ] **[You]** Open a business bank account in the LLC's name.
+- [ ] **[You]** Request a D-U-N-S number for the LLC (free through Apple's
+      lookup page; can take up to ~2 weeks). Apple needs it to enroll an
+      organization.
+- [ ] **[You: Apple]** Move the Apple Developer account from individual to
+      organization (the LLC), so the App Store shows the LLC as the seller.
+      Needs the D-U-N-S number.
+- [ ] Then unblock: **T24** (Paid Apps agreement, bank, tax), **T31** (Stripe
+      activation), **T32–T34** (Stripe live mode), **T35–T36** (submit IAPs,
+      real App Store purchase).
+- [ ] **[Claude]** Name the LLC as the operator in the privacy policy
+      (`src/pages/PrivacyPage.vue`) and the App Store listing.
+
+Not blocked, can be done now: RevenueCat project setup (T26–T27), creating
+the IAP records in App Store Connect (T25), sandbox tester (T29), and all
+app work.
+
+---
+
 ## Decided features (from the review list, 2026-10-31)
 
 All **[Claude]** unless tagged; migrations need **[You: Supabase]** to apply,
@@ -558,7 +587,7 @@ to apply. P0 (user-facing bugs) is done; see Done.
 
 Start T24/T25 early because they wait on Apple.
 
-- [ ] **T24 [You: ASC]** Sign the Paid Apps agreement and complete
+- [ ] **T24 [You: ASC] — waits on the LLC (section 0)** Sign the Paid Apps agreement and complete
       banking/tax.
 - [ ] **T25 [You: ASC]** Create 3 consumable IAPs: `credits_50`, `credits_200`,
       `credits_600` at $4.99 / $14.99 / $34.99. Get each to "Ready to Submit".
@@ -587,8 +616,9 @@ Start T24/T25 early because they wait on Apple.
 
 ## 5. Production go-live
 
-- [ ] **T31 [You: Stripe]** Activate the account for live payments. **Start
-      early, because it has a waiting period.**
+- [ ] **T31 [You: Stripe] — waits on the LLC (section 0)** Activate the
+      account for live payments, as the LLC. It has a waiting period, so do
+      it as soon as the EIN and bank account exist.
 - [ ] **T32 [You: Stripe]** In live mode, repeat the products, prices and
       webhook (`/payments/webhook`). Collect `sk_live_`, 3 live `price_` ids
       and the live `whsec_`.
