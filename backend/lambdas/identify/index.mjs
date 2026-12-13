@@ -18,7 +18,7 @@ const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 const REGION = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION;
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim();
 
-const CREDITS_PER_SCAN = 2;
+const CREDITS_PER_SCAN = 1;
 const REQUIRED_SECRETS = ["OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
 const SECRET_TTL_MS = 5 * 60 * 1000;
 
