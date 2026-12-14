@@ -25,16 +25,19 @@
       <div class="scan-zone__sub">Click to choose from your library — AI will identify items</div>
     </div>
 
-    <div class="scan-or">
-      <div class="scan-or__line" />
-      <span>or</span>
-      <div class="scan-or__line" />
-    </div>
+    <!-- Web uploads only; the native app (e.g. iPad) can also use the camera. -->
+    <template v-if="isNative">
+      <div class="scan-or">
+        <div class="scan-or__line" />
+        <span>or</span>
+        <div class="scan-or__line" />
+      </div>
 
-    <button type="button" class="scan-camera-btn" @click="triggerCamera">
-      <q-icon name="photo_camera" size="14px" />
-      Take a photo
-    </button>
+      <button type="button" class="scan-camera-btn" @click="triggerCamera">
+        <q-icon name="photo_camera" size="14px" />
+        Take a photo
+      </button>
+    </template>
 
     <template v-if="photos.length > 0">
       <div class="thumb-strip">
@@ -53,7 +56,7 @@
       </div>
 
       <button type="button" class="primary-btn" @click="$emit('confirm')">
-        Identify {{ photos.length }} photo{{ photos.length !== 1 ? 's' : '' }} · ~{{
+        Scan {{ photos.length }} photo{{ photos.length !== 1 ? 's' : '' }} · ~{{
           creditsToSpend
         }}
         credits
@@ -173,6 +176,8 @@
 import { computed, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera'
+
+const isNative = Capacitor.isNativePlatform()
 
 const props = defineProps({
   phase: { type: String, required: true },

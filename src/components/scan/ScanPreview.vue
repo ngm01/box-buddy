@@ -29,7 +29,7 @@
         <q-icon name="bolt" size="14px" color="amber-8" class="q-mr-xs" />
         <span class="text-caption text-grey-7">~{{ creditsToSpend }} credits</span>
       </div>
-      <q-btn color="primary" class="full-width" no-caps size="md" label="Identify" @click="$emit('confirm')" />
+      <q-btn color="primary" class="full-width" no-caps size="md" :label="`Scan ${photos.length} photo${photos.length !== 1 ? 's' : ''}`" @click="$emit('confirm')" />
     </div>
   </div>
 </template>
