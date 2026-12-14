@@ -442,10 +442,11 @@ apply. DNS and IAM changes are deliberately left out of `boxbuddy-deploy`.
 
 - [x] **[Claude]** Account page (web): style the Delete Account button to
       match Log Out. Done 2026-12-04 (`7e31789`).
-- [ ] **[You + Claude]** Simplify the add-items workflow: too many clicks.
-      Walk through what it should look like together before building.
-- [ ] **[You + Claude]** Mobile add-items workflow looks janky next to the
-      web view; improve its UX. Do this with the simplification above.
+- [x] **[You + Claude]** Simplify the add-items workflow: too many clicks.
+      Done 2026-12-14 (`7ceec8b`): scan results go straight to the session
+      list (no checkbox step); web is upload-only; button says "Scan n photos".
+- [x] **[You + Claude]** Mobile add-items workflow looks janky next to the
+      web view; improve its UX. Done 2026-12-14 with the simplification above.
 - [ ] **[Claude]** Give the account `hello@ngm01.com` unlimited credits.
       Decide how first (e.g. a large grant in `credit_transactions`, or an
       unlimited flag the `/identify` Lambda checks).
@@ -491,11 +492,11 @@ to apply. P0 (user-facing bugs) is done; see Done.
       `src/config/api.config.js`, `src/components/AccessLevelPicker.vue`
       (now keyboard-selectable). `CreditsSheet`'s `formatDate` stays: it
       uses the viewer's locale and a blank for no date.
-- [ ] Button-style audit (absorbs the "Regularize button styles" review
+- [x] Button-style audit (absorbs the "Regularize button styles" review
       item): list every `q-btn` variant in use and propose conventions for
       you to approve. The restyle waits for that. **Proposal ready
       2026-12-04: `docs/button-audit.md`** (74 buttons, 36 variants → 5
-      roles). Waiting on your approval.
+      roles). Applied 2026-12-14 (`ad4ec81`).
 
 ## 2. Unverified, needs a database or AWS check
 
