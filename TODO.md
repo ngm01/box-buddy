@@ -42,9 +42,14 @@ Once the LLC is filed, in this order:
 - [ ] **[Claude]** Name the LLC as the operator in the privacy policy
       (`src/pages/PrivacyPage.vue`) and the App Store listing.
 
-Not blocked, can be done now: RevenueCat project setup (T26–T27), creating
-the IAP records in App Store Connect (T25), sandbox tester (T29), and all
-app work.
+- [ ] **T27 [You: RC]** Add the RevenueCat webhook (Integrations →
+      Webhooks). Needs a RevenueCat plan that includes webhooks (the account
+      has no Pro plan as of 2026-12-14). Required before the first sandbox
+      or real iOS purchase: without it, a purchase grants no credits.
+
+Not blocked, can be done now: sandbox tester (T29) and all app work.
+Done 2026-12-13: IAP records (T25), RevenueCat project, products,
+In-App Purchase key and `appl_` key (T26, T28).
 
 ---
 
@@ -589,14 +594,21 @@ Start T24/T25 early because they wait on Apple.
 
 - [ ] **T24 [You: ASC] — waits on the LLC (section 0)** Sign the Paid Apps agreement and complete
       banking/tax.
-- [ ] **T25 [You: ASC]** Create 3 consumable IAPs: `credits_50`, `credits_200`,
+- [x] **T25 [You: ASC]** Create 3 consumable IAPs: `credits_50`, `credits_200`,
       `credits_600` at $4.99 / $14.99 / $34.99. Get each to "Ready to Submit".
-- [ ] **T26 [You: RC]** Create the RevenueCat project and iOS app, add the 3
+      Created 2026-12-13 under the app "Box Buddy: Storage Inventory"
+      (bundle `com.boxbuddy.app`).
+- [ ] **T25b [You + Claude]** Add a review screenshot of the Credits sheet
+      to each of the 3 IAPs (App Store Connect → the IAP → Review
+      Information), plus the note "Consumable credits; 1 credit = 1 AI
+      item-identification scan." Needed before submitting the app (T35).
+- [x] **T26 [You: RC]** Create the RevenueCat project and iOS app, add the 3
       products, and copy the public Apple key (`appl_...`).
-- [ ] **T27 [You: RC]** Set the webhook URL to
+- [ ] **T27 [You: RC] — later (section 0)** Set the webhook URL to
       `https://api.boxbuddy.io/webhooks/revenuecat`, with the Authorization
       string from T16.
-- [ ] **T28 [Claude]** Add `REVENUECAT_APPLE_API_KEY=appl_...` to `.env.local`
+- [x] **T28 [Claude]** Done 2026-12-13: key in `.env.local`, iOS build bundles it.
+      Add `REVENUECAT_APPLE_API_KEY=appl_...` to `.env.local`
       and rebuild iOS. **This is the cause of the
       `Missing RevenueCat API key for platform: ios` error.** `.env.local`
       doesn't have the key. No config change is needed: Quasar inlines every
