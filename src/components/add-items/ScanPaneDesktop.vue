@@ -90,47 +90,19 @@
     </div>
 
     <div v-for="photo in donePhotos" :key="photo.id" class="result-group">
-      <img :src="photo.dataUrl" class="scan-img-thumb scan-img-thumb--sm" alt="" />
-
-      <div class="detected-header">
-        <div class="detected-title">
-          Found {{ photo.items.length }} item{{ photo.items.length !== 1 ? 's' : '' }}
+      <div class="result-row">
+        <img :src="photo.dataUrl" class="scan-img-thumb scan-img-thumb--sm" alt="" />
+        <div class="result-row__body">
+          <div v-if="photo.items.length > 0" class="detected-title">
+            {{ photo.items.length }} item{{ photo.items.length !== 1 ? 's' : '' }} added to the
+            list
+          </div>
+          <div v-else class="detected-empty">No items recognised in this photo.</div>
+          <button type="button" class="text-link-btn" @click="$emit('retry-photo', photo.id)">
+            Something wrong? Retry free
+          </button>
         </div>
-        <button
-          v-if="photo.items.length > 0"
-          type="button"
-          class="select-all"
-          @click="toggleAll(photo)"
-        >
-          {{ allSelected(photo) ? 'Deselect all' : 'Select all' }}
-        </button>
       </div>
-
-      <div v-if="photo.items.length === 0" class="detected-empty">
-        No items recognised in this photo.
-      </div>
-
-      <div
-        v-for="item in photo.items"
-        :key="item.localId"
-        class="detected-item"
-        role="checkbox"
-        tabindex="0"
-        :aria-checked="item.selected"
-        @click="item.selected = !item.selected"
-        @keydown.space.prevent="item.selected = !item.selected"
-        @keydown.enter.prevent="item.selected = !item.selected"
-      >
-        <span class="d-checkbox" :class="{ 'd-checkbox--checked': item.selected }">
-          <q-icon v-if="item.selected" name="check" size="10px" color="white" />
-        </span>
-        <span class="detected-name">{{ item.name }}</span>
-        <span v-if="item.confidence" class="detected-conf">{{ item.confidence }}</span>
-      </div>
-
-      <button type="button" class="text-link-btn" @click="$emit('retry-photo', photo.id)">
-        Something wrong? Retry free
-      </button>
     </div>
 
     <div v-for="photo in errorPhotos" :key="photo.id" class="result-group">
@@ -141,14 +113,9 @@
       </button>
     </div>
 
-    <button
-      type="button"
-      class="primary-btn"
-      :disabled="selectedCount === 0"
-      @click="addSelected"
-    >
-      Add {{ selectedCount }} selected to list
-    </button>
+    <div v-if="totalDetected > 0" class="result-hint">
+      Remove or rename items in the list, then click <strong>Add to box</strong>.
+    </div>
     <button type="button" class="text-link-btn text-link-btn--center" @click="$emit('reset')">
       Scan another photo
     </button>
@@ -187,7 +154,7 @@ const props = defineProps({
   creditsToSpend: { type: Number, required: true },
 })
 
-const emit = defineEmits(['photo-added', 'photo-removed', 'confirm', 'retry-photo', 'stage-items', 'reset'])
+const emit = defineEmits(['photo-added', 'photo-removed', 'confirm', 'retry-photo', 'reset'])
 
 const fileInput = ref(null)
 const cameraInput = ref(null)
@@ -196,9 +163,6 @@ const isDragOver = ref(false)
 const donePhotos = computed(() => props.photos.filter((p) => p.status === 'done'))
 const errorPhotos = computed(() => props.photos.filter((p) => p.status === 'error'))
 const totalDetected = computed(() => donePhotos.value.reduce((n, p) => n + p.items.length, 0))
-const selectedCount = computed(() =>
-  donePhotos.value.reduce((n, p) => n + p.items.filter((i) => i.selected).length, 0),
-)
 
 const statusLabel = (status) => {
   if (status === 'uploading') return 'Uploading…'
@@ -206,22 +170,6 @@ const statusLabel = (status) => {
   if (status === 'done') return 'Done'
   if (status === 'error') return 'Failed'
   return 'Waiting…'
-}
-
-const allSelected = (photo) => photo.items.length > 0 && photo.items.every((i) => i.selected)
-
-const toggleAll = (photo) => {
-  const next = !allSelected(photo)
-  photo.items.forEach((i) => {
-    i.selected = next
-  })
-}
-
-const addSelected = () => {
-  const items = donePhotos.value.flatMap((p) =>
-    p.items.filter((i) => i.selected).map((i) => ({ name: i.name, description: '', tags: [] })),
-  )
-  if (items.length) emit('stage-items', items)
 }
 
 // ── capture ──────────────────────────────────────────────────────────────────
@@ -445,6 +393,7 @@ const captureWithCapacitor = async (source) => {
   flex-shrink: 0;
 }
 .scan-img-thumb--sm {
+  width: 64px;
   height: 64px;
 }
 
@@ -496,28 +445,27 @@ const captureWithCapacitor = async (source) => {
   gap: 8px;
 }
 
-.detected-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .detected-title {
   font-size: 13px;
   font-weight: 600;
   color: #333;
 }
-.select-all {
-  font-size: 12px;
-  color: #1976d2;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 500;
-  padding: 0;
+
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.select-all:hover {
-  text-decoration: underline;
+.result-row__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.result-hint {
+  font-size: 12px;
+  color: #777;
+  text-align: center;
 }
 
 .detected-empty,
@@ -529,49 +477,6 @@ const captureWithCapacitor = async (source) => {
   color: #e53935;
 }
 
-.detected-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid #f5f5f5;
-  cursor: pointer;
-}
-.detected-item:last-of-type {
-  border-bottom: none;
-}
-.detected-item:focus-visible {
-  outline: 2px solid #1976d2;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.d-checkbox {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  border: 1.5px solid #ddd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: all 0.12s;
-}
-.d-checkbox--checked {
-  background: #1976d2;
-  border-color: #1976d2;
-}
-.detected-name {
-  font-size: 13px;
-  color: #222;
-  font-weight: 500;
-  flex: 1;
-  min-width: 0;
-}
-.detected-conf {
-  font-size: 11px;
-  color: #bbb;
-  flex-shrink: 0;
-}
 
 .text-link-btn {
   background: none;

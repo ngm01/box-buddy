@@ -158,7 +158,6 @@
               @photo-removed="onPhotoRemoved"
               @confirm="onConfirmPreview"
               @retry-photo="onRetryPhoto"
-              @stage-items="onStageDetected"
               @reset="resetScan"
             />
           </template>
@@ -185,7 +184,28 @@
                   <q-icon name="widgets" size="14px" />
                 </span>
                 <div class="ai-session-item__body">
-                  <div class="ai-session-item__name">{{ item.name }}</div>
+                  <q-input
+                    v-if="editingId === item.id"
+                    v-model="item.name"
+                    dense
+                    outlined
+                    autofocus
+                    aria-label="Item name"
+                    @keydown.enter.prevent="finishRename(item)"
+                    @keydown.escape.stop="cancelRename(item)"
+                    @blur="finishRename(item)"
+                  />
+                  <div
+                    v-else
+                    class="ai-session-item__name ai-session-item__name--editable"
+                    role="button"
+                    tabindex="0"
+                    title="Click to rename"
+                    @click="startRename(item)"
+                    @keydown.enter.prevent="startRename(item)"
+                  >
+                    {{ item.name }}
+                  </div>
                   <div v-if="item.description" class="ai-session-item__desc">
                     {{ item.description }}
                   </div>
@@ -280,7 +300,6 @@ const {
   creditsStore,
   addToList,
   removeSessionItem,
-  stageItems,
   onPhotoAdded,
   onPhotoRemoved,
   onConfirmPreview,
@@ -339,9 +358,21 @@ const handleAddToList = () => {
 }
 
 /** Desktop: AI detections land on the session list rather than saving straight away. */
-const onStageDetected = (items) => {
-  stageItems(items)
-  resetScan()
+// Click a staged item's name to rename it (AI names are often close but off).
+const editingId = ref(null)
+let nameBeforeEdit = ''
+const startRename = (item) => {
+  nameBeforeEdit = item.name
+  editingId.value = item.id
+}
+const finishRename = (item) => {
+  if (editingId.value !== item.id) return
+  item.name = item.name.trim() || nameBeforeEdit
+  editingId.value = null
+}
+const cancelRename = (item) => {
+  item.name = nameBeforeEdit
+  editingId.value = null
 }
 
 const onHide = () => {
@@ -546,6 +577,13 @@ const onHide = () => {
 .ai-modal .ai-session-item__body {
   flex: 1;
   min-width: 0;
+}
+.ai-modal .ai-session-item__name--editable {
+  cursor: text;
+  border-radius: 4px;
+}
+.ai-modal .ai-session-item__name--editable:hover {
+  background: #f2f2f2;
 }
 .ai-modal .ai-session-item__name {
   font-size: 13px;

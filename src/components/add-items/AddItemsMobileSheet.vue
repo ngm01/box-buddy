@@ -92,10 +92,8 @@
             <ScanResults
               v-else-if="scanPhase === 'results'"
               :photos="batchPhotos"
-              :box-name="boxName"
-              :saving="isSaving"
-              @add-items="saveItems"
               @retry-photo="onRetryPhoto"
+              @scan-more="resetScan"
             />
             <OutOfCreditsCard
               v-else-if="scanPhase === 'out_of_credits'"
@@ -106,7 +104,7 @@
           </q-tab-panel>
         </q-tab-panels>
 
-        <!-- Shared session list (By Hand) -->
+        <!-- Shared session list (By Hand and AI Scan) -->
         <q-separator class="q-mx-md" />
         <div class="q-px-md q-pt-sm q-pb-md">
           <div class="row items-center justify-between q-mb-sm">
@@ -136,7 +134,23 @@
                 class="q-mr-sm q-mt-xs shrink-0"
               />
               <div class="col">
-                <div class="text-body2 text-weight-medium">{{ item.name }}</div>
+                <q-input
+                  v-if="editingId === item.id"
+                  v-model="item.name"
+                  dense
+                  outlined
+                  autofocus
+                  aria-label="Item name"
+                  @keydown.enter.prevent="finishRename(item)"
+                  @blur="finishRename(item)"
+                />
+                <div
+                  v-else
+                  class="text-body2 text-weight-medium cursor-pointer"
+                  @click="startRename(item)"
+                >
+                  {{ item.name }}
+                </div>
                 <div v-if="item.description" class="text-caption text-grey-6">
                   {{ item.description }}
                 </div>
@@ -168,7 +182,7 @@
         </div>
       </div>
 
-      <!-- Footer (By Hand session items) -->
+      <!-- Footer: saves everything on the session list -->
       <q-separator />
       <div class="q-pa-md">
         <q-btn
@@ -226,9 +240,9 @@ const {
   onConfirmPreview,
   onRetryPhoto,
   onPurchaseComplete,
-  saveItems,
   saveAllItems,
   handleClose,
+  resetScan,
   reset,
 } = useAddItemsSession({
   boxId: () => props.boxId,
@@ -237,6 +251,19 @@ const {
     isOpen.value = false
   },
 })
+
+// Tap a staged item's name to rename it (AI names are often close but off).
+const editingId = ref(null)
+let nameBeforeEdit = ''
+const startRename = (item) => {
+  nameBeforeEdit = item.name
+  editingId.value = item.id
+}
+const finishRename = (item) => {
+  if (editingId.value !== item.id) return
+  item.name = item.name.trim() || nameBeforeEdit
+  editingId.value = null
+}
 
 const handleAddToList = () => {
   if (addToList()) nextTick(() => nameInput.value?.focus())

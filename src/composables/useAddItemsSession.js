@@ -38,6 +38,9 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
   // Scan phase state machine
   const scanPhase = ref('capture') // 'capture' | 'preview' | 'processing' | 'results' | 'out_of_credits'
   const batchPhotos = ref([])
+  // Newest successful scan; becomes the box photo on save. Kept apart from
+  // batchPhotos because "Scan another photo" clears the batch.
+  const lastScanPhoto = ref(null)
 
   const creditsToSpend = computed(() => batchPhotos.value.length * CREDITS_PER_PHOTO)
 
@@ -66,16 +69,28 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
 
   const removeSessionItem = (index) => sessionItems.value.splice(index, 1)
 
-  /** Push already-named items (e.g. AI detections) onto the session list. */
-  const stageItems = (items) => {
+  /**
+   * Push already-named items (e.g. AI detections) onto the session list.
+   * @param {string|null} photoId the scan photo they came from, so a retry can replace them
+   */
+  const stageItems = (items, photoId = null) => {
     for (const item of items) {
       sessionItems.value.push({
         id: nextId++,
         name: item.name,
         description: item.description || '',
         tags: item.tags || [],
+        photoId,
       })
     }
+  }
+
+  // Scan results go straight onto the session list; the user removes or
+  // renames wrong ones there, then saves everything with one button.
+  const stagePhotoItems = (photo) => {
+    sessionItems.value = sessionItems.value.filter((item) => item.photoId !== photo.id)
+    stageItems(photo.items, photo.id)
+    lastScanPhoto.value = photo.dataUrl
   }
 
   // ── Scan helpers ───────────────────────────────────────────────────────────
@@ -221,6 +236,7 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
 
         photo.items = normalizeDetectedItems(result)
         photo.status = 'done'
+        stagePhotoItems(photo)
         if (result.creditsRemaining != null) {
           creditsStore.updateBalance(result.creditsRemaining)
         }
@@ -279,10 +295,12 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
     if (!photo || !photo.s3Key) return
     photo.status = 'identifying'
     photo.items = []
+    sessionItems.value = sessionItems.value.filter((item) => item.photoId !== photo.id)
     try {
       const result = await callIdentify(photo.s3Key, true)
       photo.items = normalizeDetectedItems(result)
       photo.status = 'done'
+      stagePhotoItems(photo)
     } catch {
       photo.status = 'error'
       photo.error = 'Retry failed'
@@ -302,13 +320,12 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
   // The newest scan photo becomes the box's photo. Items are already saved
   // by then, so a failure here only warns.
   const keepScanPhoto = async () => {
-    const photo = batchPhotos.value.findLast((p) => p.status === 'done')
-    if (!photo) return
+    if (!lastScanPhoto.value) return
     try {
       await replaceBoxPhoto({
         userId: useAuthStore().user?.id,
         boxId: boxId(),
-        dataUrl: photo.dataUrl,
+        dataUrl: lastScanPhoto.value,
       })
     } catch (error) {
       console.error('Error keeping box photo:', error)
@@ -343,9 +360,6 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
     }
   }
 
-  /** Persist an ad-hoc list straight to the box (mobile AI Scan behaviour). */
-  const saveItems = (items) => persist(items)
-
   /** Persist everything staged on the session list. */
   const saveAllItems = () => persist(sessionItems.value)
 
@@ -375,6 +389,7 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
   const reset = () => {
     Object.assign(form, { name: '', description: '', tags: '' })
     sessionItems.value = []
+    lastScanPhoto.value = null
     activeTab.value = 'hand'
     isSaving.value = false
     resetScan()
@@ -402,7 +417,6 @@ export function useAddItemsSession({ boxId, onSaved, onClose }) {
     onRetryPhoto,
     onPurchaseComplete,
     // save / close
-    saveItems,
     saveAllItems,
     handleClose,
     resetScan,
