@@ -1,13 +1,18 @@
 <template>
-  <q-dialog v-model="isOpen" position="bottom" full-width @show="onOpen">
-    <q-card class="credits-sheet column no-wrap">
+  <q-dialog
+    v-model="isOpen"
+    :position="isSheet ? 'bottom' : 'standard'"
+    :full-width="isSheet"
+    @show="onOpen"
+  >
+    <q-card :class="['credits-sheet column no-wrap', isSheet ? 'credits-sheet--bottom' : '']">
       <!-- Drag handle -->
-      <div class="drag-handle-row">
+      <div v-if="isSheet" class="drag-handle-row">
         <div class="drag-handle" />
       </div>
 
       <!-- Header -->
-      <div class="row items-center justify-between q-px-md q-pb-sm">
+      <div :class="['row items-center justify-between q-px-md q-pb-sm', isSheet ? '' : 'q-pt-sm']">
         <div class="text-h6">Credits</div>
         <q-btn flat round dense icon="close" aria-label="Close" v-close-popup />
       </div>
@@ -27,6 +32,41 @@
 
         <q-separator class="q-mb-md" />
 
+        <!-- Pack purchase -->
+        <div class="text-overline text-grey-6 q-mb-sm">Add credits</div>
+
+        <div class="q-gutter-y-sm q-mb-sm">
+          <q-card
+            v-for="pack in CREDIT_PACKS"
+            :key="pack.id"
+            clickable
+            bordered
+            flat
+            :class="['pack-card', pack.featured ? 'pack-featured' : '']"
+            @click="handlePurchase(pack.id)"
+          >
+            <q-card-section class="row items-center justify-between q-py-sm">
+              <div>
+                <div class="row items-center q-gutter-x-sm">
+                  <div class="text-body1 text-weight-bold">{{ pack.label }}</div>
+                  <q-badge v-if="pack.featured" color="primary" label="Most popular" />
+                </div>
+                <div class="text-caption text-grey-6">~{{ pack.photos }} photos</div>
+              </div>
+              <div class="text-body1 text-weight-bold">{{ displayPrice(pack) }}</div>
+            </q-card-section>
+            <q-inner-loading :showing="purchasingId === pack.id" />
+          </q-card>
+        </div>
+
+        <div v-if="!isNative" class="text-center q-mb-md">
+          <a href="mailto:hello@boxbuddy.io" class="text-caption text-grey-6">
+            Questions? Contact us
+          </a>
+        </div>
+
+        <q-separator class="q-my-md" />
+
         <!-- Transaction history -->
         <div class="text-overline text-grey-6 q-mb-sm">History</div>
 
@@ -42,7 +82,7 @@
         </div>
 
         <q-list v-else separator>
-          <q-item v-for="tx in creditsStore.transactions" :key="tx.id" dense>
+          <q-item v-for="tx in visibleTransactions" :key="tx.id" dense>
             <q-item-section>
               <q-item-label>{{ reasonLabel(tx.reason) }}</q-item-label>
               <q-item-label caption>{{ formatDate(tx.created_at) }}</q-item-label>
@@ -55,39 +95,15 @@
           </q-item>
         </q-list>
 
-        <q-separator class="q-my-md" />
-
-        <!-- Pack purchase -->
-        <div class="text-overline text-grey-6 q-mb-sm">Add credits</div>
-
-        <div class="q-gutter-y-sm q-mb-md">
-          <q-card
-            v-for="pack in CREDIT_PACKS"
-            :key="pack.id"
-            clickable
-            bordered
+        <div v-if="hiddenCount > 0" class="text-center q-mt-sm">
+          <q-btn
             flat
-            :class="['pack-card', pack.featured ? 'pack-featured' : '']"
-            @click="handlePurchase(pack.id)"
-          >
-            <q-card-section class="row items-center justify-between q-py-sm">
-              <div>
-                <div class="row items-center q-gutter-x-sm">
-                  <div class="text-body1 text-weight-bold">{{ pack.label }}</div>
-                  <q-badge v-if="pack.featured" color="primary" label="Best value" />
-                </div>
-                <div class="text-caption text-grey-6">~{{ pack.photos }} photos</div>
-              </div>
-              <div class="text-body1 text-weight-bold">{{ displayPrice(pack) }}</div>
-            </q-card-section>
-            <q-inner-loading :showing="purchasingId === pack.id" />
-          </q-card>
-        </div>
-
-        <div v-if="!isNative" class="text-center">
-          <a href="mailto:hello@boxbuddy.io" class="text-caption text-grey-6">
-            Need a custom plan? Contact us
-          </a>
+            dense
+            no-caps
+            color="primary"
+            :label="showAllHistory ? 'Show less' : `Show all (${creditsStore.transactions.length})`"
+            @click="showAllHistory = !showAllHistory"
+          />
         </div>
       </div>
     </q-card>
@@ -95,7 +111,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useCreditsStore } from 'src/stores/credits.store'
 import { CREDIT_PACKS, REASON_LABELS } from 'src/constants/credits'
@@ -111,17 +127,29 @@ const creditsStore = useCreditsStore()
 const loading = ref(false)
 
 // Two-way binding for v-model:is-open
-import { computed } from 'vue'
 const isOpen = computed({
   get: () => props.isOpen,
   set: (val) => emit('update:isOpen', val),
 })
+
+// Phones get a bottom sheet; wider screens a centered dialog.
+const isSheet = computed(() => $q.screen.lt.sm)
+
+const HISTORY_PREVIEW = 5
+const showAllHistory = ref(false)
+const visibleTransactions = computed(() =>
+  showAllHistory.value
+    ? creditsStore.transactions
+    : creditsStore.transactions.slice(0, HISTORY_PREVIEW),
+)
+const hiddenCount = computed(() => Math.max(0, creditsStore.transactions.length - HISTORY_PREVIEW))
 
 const purchasingId = ref(null)
 const isNative = isNativePayments()
 const nativePrices = ref(null)
 
 const onOpen = async () => {
+  showAllHistory.value = false
   loading.value = true
   try {
     await creditsStore.fetchHistory()
@@ -140,7 +168,11 @@ const reasonLabel = (reason) => REASON_LABELS[reason] || reason
 
 const formatDate = (iso) => {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
 }
 
 const handlePurchase = async (packId) => {
@@ -171,8 +203,15 @@ const handlePurchase = async (packId) => {
 
 <style scoped>
 .credits-sheet {
+  width: 480px;
+  max-width: 100%;
   max-height: 85vh;
   max-height: 85dvh;
+  border-radius: 16px;
+}
+
+.credits-sheet--bottom {
+  width: 100%;
   border-radius: 16px 16px 0 0;
 }
 
