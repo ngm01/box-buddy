@@ -1,7 +1,7 @@
 <template>
   <div class="q-pa-md">
     <div class="row items-center justify-between q-mb-md">
-      <q-btn flat dense no-caps icon="arrow_back" label="Add more" @click="$emit('back')" />
+      <q-btn flat dense icon="arrow_back" label="Add more" @click="$emit('back')" />
       <div class="text-caption text-grey-6">
         {{ photos.length }} photo{{ photos.length !== 1 ? 's' : '' }}
       </div>
@@ -12,6 +12,7 @@
       <div v-for="photo in photos" :key="photo.id" class="grid-item">
         <img :src="photo.dataUrl" class="grid-img" alt="" />
         <q-btn
+          aria-label="Remove photo"
           round
           dense
           flat
@@ -29,7 +30,7 @@
         <q-icon name="bolt" size="14px" color="amber-8" class="q-mr-xs" />
         <span class="text-caption text-grey-7">~{{ creditsToSpend }} credits</span>
       </div>
-      <q-btn color="primary" class="full-width" no-caps size="md" :label="`Scan ${photos.length} photo${photos.length !== 1 ? 's' : ''}`" @click="$emit('confirm')" />
+      <q-btn unelevated color="primary" class="full-width" size="md" :label="`Scan ${photos.length} photo${photos.length !== 1 ? 's' : ''}`" @click="$emit('confirm')" />
     </div>
   </div>
 </template>

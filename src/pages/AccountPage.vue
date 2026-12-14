@@ -40,6 +40,7 @@
             @update:model-value="displayNameError = ''"
           />
           <q-btn
+            unelevated
             type="submit"
             color="primary"
             label="Change display name"
@@ -74,6 +75,7 @@
             ]"
           />
           <q-btn
+            unelevated
             type="submit"
             color="primary"
             label="Send confirmation link"
@@ -122,6 +124,7 @@
             ]"
           />
           <q-btn
+            unelevated
             type="submit"
             color="primary"
             label="Update password"
@@ -163,8 +166,8 @@
       message="You'll need to sign in again to see your boxes."
     >
       <template #actions>
-        <q-btn flat color="primary" label="Cancel" v-close-popup />
-        <q-btn flat color="negative" label="Log out" @click="handleLogout" />
+        <q-btn flat color="grey-8" label="Cancel" v-close-popup />
+        <q-btn unelevated color="negative" label="Log out" @click="handleLogout" />
       </template>
     </MessageDialog>
 
@@ -187,9 +190,9 @@
           />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" :disable="isDeleting" v-close-popup />
+          <q-btn color="grey-8" flat label="Cancel" :disable="isDeleting" v-close-popup />
           <q-btn
-            flat
+            unelevated
             color="negative"
             label="Delete account"
             :loading="isDeleting"
@@ -378,7 +381,7 @@ async function handleLogout() {
   justify-content: center;
   gap: 10px;
   border: 1px solid #f1c4c4;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #fff;
   color: #d32f2f;
   font: inherit;

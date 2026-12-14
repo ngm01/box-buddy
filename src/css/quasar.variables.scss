@@ -23,3 +23,7 @@ $positive  : #21BA45;
 $negative  : #C10015;
 $info      : #31CCEC;
 $warning   : #F2C037;
+
+// Buttons: one corner radius app-wide (custom buttons match it; see
+// docs/button-audit.md). Round icon buttons and toggles are unaffected.
+$button-border-radius: 8px;

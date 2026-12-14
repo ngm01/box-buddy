@@ -8,7 +8,7 @@
       <q-icon name="check_circle" color="positive" size="64px" class="q-mb-md" />
       <div class="text-h4 q-mb-lg">Email confirmed</div>
       <div class="text-body1 q-mb-xl">Your account is ready and you're signed in.</div>
-      <q-btn color="primary" label="Go to my boxes" to="/boxes" />
+      <q-btn unelevated color="primary" label="Go to my boxes" to="/boxes" />
     </template>
 
     <template v-else>
@@ -48,6 +48,7 @@
       />
 
       <q-btn
+        unelevated
         color="primary"
         label="Resend Confirmation Email"
         @click="resendEmail"

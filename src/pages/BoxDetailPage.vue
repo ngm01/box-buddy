@@ -160,7 +160,6 @@
               icon="add"
               label="Add items"
               stack
-              no-caps
               unelevated
               class="full-width action-tile"
               @click="showAddItemDialog"
@@ -172,7 +171,6 @@
               icon="edit"
               label="Edit"
               stack
-              no-caps
               unelevated
               class="full-width action-tile action-tile--tinted"
               @click="startEditingBox"
@@ -184,7 +182,6 @@
               icon="qr_code_2"
               label="QR code"
               stack
-              no-caps
               unelevated
               class="full-width action-tile action-tile--tinted"
               @click="showQRCodeDialog"
@@ -233,7 +230,7 @@
               />
               <q-btn
                 flat
-                color="grey-7"
+                color="grey-8"
                 label="Cancel"
                 :disable="isSavingBox"
                 @click="cancelEdit"
@@ -261,7 +258,7 @@
             style="max-height: 80vh"
           />
           <q-card-actions align="right">
-            <q-btn flat label="Close" v-close-popup />
+            <q-btn color="grey-8" flat label="Close" v-close-popup />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -328,21 +325,23 @@
               </div>
               <div v-if="isOwner" class="row items-start q-gutter-x-xs q-ml-sm flex-shrink-0">
                 <q-btn
+                  aria-label="Edit item"
                   flat
                   round
                   dense
                   icon="edit"
-                  color="grey-6"
+                  color="grey-7"
                   @click.stop="openEditItemDialog(item)"
                 >
                   <q-tooltip>Edit</q-tooltip>
                 </q-btn>
                 <q-btn
+                  aria-label="Delete item"
                   flat
                   round
                   dense
                   icon="delete"
-                  color="grey-6"
+                  color="grey-7"
                   @click.stop="confirmItemDelete(item.id)"
                 >
                   <q-tooltip>Delete</q-tooltip>
@@ -358,7 +357,7 @@
         <q-card style="min-width: 400px; max-width: 80vw">
           <q-card-section class="row items-center q-pb-sm">
             <div class="text-h6 col">Edit item</div>
-            <q-btn flat round dense icon="close" v-close-popup />
+            <q-btn aria-label="Close" flat round dense icon="close" v-close-popup />
           </q-card-section>
           <q-separator />
           <q-card-section class="q-gutter-y-md">
@@ -379,7 +378,7 @@
           </q-card-section>
           <q-separator />
           <q-card-actions align="right" class="q-pa-md">
-            <q-btn flat label="Cancel" :disable="isSavingItem" v-close-popup />
+            <q-btn color="grey-8" flat label="Cancel" :disable="isSavingItem" v-close-popup />
             <q-btn
               color="primary"
               label="Save"
@@ -400,7 +399,7 @@
             <span class="q-ml-sm">Delete this item?</span>
           </q-card-section>
           <q-card-actions align="right">
-            <q-btn flat label="Cancel" :disable="isDeletingItem" v-close-popup />
+            <q-btn color="grey-8" flat label="Cancel" :disable="isDeletingItem" v-close-popup />
             <q-btn
               color="negative"
               label="Delete"

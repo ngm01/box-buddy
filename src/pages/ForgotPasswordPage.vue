@@ -14,6 +14,7 @@
         filled
       />
       <q-btn
+        unelevated
         type="submit"
         color="primary"
         label="Send reset link"

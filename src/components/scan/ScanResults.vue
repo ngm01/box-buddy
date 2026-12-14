@@ -15,7 +15,6 @@
           <q-btn
             flat
             dense
-            no-caps
             size="sm"
             class="text-grey-6 q-px-none"
             label="Something wrong? Retry free"
@@ -36,7 +35,6 @@
           <q-btn
             flat
             dense
-            no-caps
             size="sm"
             color="negative"
             label="Retry"
@@ -54,7 +52,6 @@
       outline
       color="primary"
       class="full-width"
-      no-caps
       icon="add_a_photo"
       label="Scan more photos"
       @click="$emit('scan-more')"

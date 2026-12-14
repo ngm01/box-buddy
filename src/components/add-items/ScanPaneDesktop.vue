@@ -297,7 +297,7 @@ const captureWithCapacitor = async (source) => {
 .scan-camera-btn {
   width: 100%;
   height: 38px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1.5px solid #e0e0e0;
   background: #fff;
   font-family: inherit;
@@ -354,7 +354,7 @@ const captureWithCapacitor = async (source) => {
 .primary-btn {
   width: 100%;
   height: 36px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: none;
   background: #1976d2;
   color: #fff;

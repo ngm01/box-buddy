@@ -62,6 +62,7 @@
       </q-banner>
 
       <q-btn
+        unelevated
         type="submit"
         color="primary"
         label="Sign Up"

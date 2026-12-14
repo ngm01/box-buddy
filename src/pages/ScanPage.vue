@@ -62,7 +62,7 @@
       @hide="onErrorHidden"
     >
       <template #actions>
-        <q-btn flat color="primary" label="Close" @click="close" />
+        <q-btn flat color="grey-8" label="Close" @click="close" />
         <q-btn v-if="!error?.fatal" flat color="primary" label="Scan again" v-close-popup />
       </template>
     </MessageDialog>

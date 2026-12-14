@@ -1,5 +1,5 @@
 <template>
-  <q-btn flat no-caps class="account-menu" aria-label="Account menu">
+  <q-btn flat class="account-menu" aria-label="Account menu">
     <!-- Light avatar so it stands out against the primary-colored header -->
     <UserAvatar size="30px" color="blue-2" text-color="primary" />
     <span class="account-menu__greeting q-ml-sm">Hello, {{ name }}</span>

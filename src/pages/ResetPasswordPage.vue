@@ -26,6 +26,7 @@
         filled
       />
       <q-btn
+        unelevated
         type="submit"
         color="primary"
         label="Update password"

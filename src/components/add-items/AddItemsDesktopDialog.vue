@@ -126,7 +126,6 @@
             <q-btn
               class="ai-add-btn"
               flat
-              no-caps
               unelevated
               icon="add"
               label="Add to list"
@@ -241,11 +240,10 @@
           </template>
         </div>
         <div class="ai-footer__actions">
-          <q-btn class="ai-btn ai-btn--ghost" flat no-caps label="Cancel" @click="handleClose" />
+          <q-btn color="grey-8" class="ai-btn ai-btn--ghost" flat label="Cancel" @click="handleClose" />
           <q-btn
             class="ai-btn ai-btn--primary"
             unelevated
-            no-caps
             icon="check"
             label="Add to box"
             :disable="sessionItems.length === 0"
@@ -655,7 +653,7 @@ const onHide = () => {
   height: 36px;
   min-height: 36px;
   padding: 0 16px;
-  border-radius: 7px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
   transition: all 0.15s;
@@ -797,7 +795,7 @@ const onHide = () => {
   width: 100%;
   height: 38px;
   min-height: 38px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1.5px dashed #c5d8f0;
   background: #f5f9ff;
   font-size: 13px;

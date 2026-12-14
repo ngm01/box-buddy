@@ -30,7 +30,6 @@
         <q-btn-toggle
           v-model="variant"
           spread
-          no-caps
           unelevated
           toggle-color="primary"
           color="grey-2"
@@ -46,7 +45,6 @@
         <q-btn-toggle
           v-model="preset"
           spread
-          no-caps
           unelevated
           toggle-color="primary"
           color="grey-2"
@@ -63,7 +61,6 @@
         <q-btn
           unelevated
           color="primary"
-          no-caps
           icon="print"
           label="Print"
           :loading="busy === 'print'"
@@ -73,7 +70,6 @@
         <q-btn
           outline
           color="primary"
-          no-caps
           icon="download"
           label="Download"
           :loading="busy === 'download'"

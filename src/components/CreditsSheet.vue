@@ -99,7 +99,6 @@
           <q-btn
             flat
             dense
-            no-caps
             color="primary"
             :label="showAllHistory ? 'Show less' : `Show all (${creditsStore.transactions.length})`"
             @click="showAllHistory = !showAllHistory"

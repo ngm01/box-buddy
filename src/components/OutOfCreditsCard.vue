@@ -45,7 +45,6 @@
 
     <q-btn
       outline
-      no-caps
       label="Maybe later"
       class="full-width"
       @click="$emit('dismiss')"

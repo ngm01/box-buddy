@@ -9,6 +9,7 @@
       >.
     </div>
     <q-btn
+      unelevated
       class="q-mt-lg"
       color="primary"
       icon="refresh"

@@ -45,7 +45,6 @@
         <q-btn
           color="primary"
           unelevated
-          no-caps
           label="Back to boxes"
           :disable="state === 'confirming'"
           @click="router.replace('/')"

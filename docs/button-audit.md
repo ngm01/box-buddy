@@ -1,6 +1,6 @@
 # Button-style audit (2026-12-04)
 
-Proposal for approval. Nothing has been restyled yet.
+Applied 2026-12-14: 8px corners app-wide (`$button-border-radius`), no upper case (`app.scss`), and the five roles below. Plain `<button>`s were left as they are.
 
 ## What's in use
 

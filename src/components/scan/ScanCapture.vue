@@ -14,7 +14,6 @@
       class="full-width q-mb-sm"
       icon="photo_camera"
       label="Take a photo"
-      no-caps
       @click="triggerCamera"
     />
     <q-btn
@@ -22,7 +21,6 @@
       class="full-width q-mb-md"
       icon="image"
       label="Choose from library"
-      no-caps
       @click="triggerFilePicker"
     />
 
@@ -32,6 +30,7 @@
         <div v-for="photo in photos" :key="photo.id" class="thumb-wrap">
           <img :src="photo.dataUrl" class="thumb-img" alt="" />
           <q-btn
+            aria-label="Remove photo"
             round
             dense
             flat
@@ -43,9 +42,9 @@
         </div>
       </div>
       <q-btn
+        unelevated
         color="primary"
         class="full-width"
-        no-caps
         :label="`Review ${photos.length} photo${photos.length !== 1 ? 's' : ''}`"
         @click="$emit('done')"
       />

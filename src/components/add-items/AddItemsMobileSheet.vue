@@ -9,7 +9,7 @@
       <!-- Header -->
       <div class="row items-center justify-between q-px-md q-pb-sm">
         <div class="text-h6">Add Items</div>
-        <q-btn flat round dense icon="close" @click="handleClose" />
+        <q-btn aria-label="Close" flat round dense icon="close" @click="handleClose" />
       </div>
 
       <!-- Mode tabs -->
@@ -169,6 +169,7 @@
                 </div>
               </div>
               <q-btn
+                aria-label="Remove item"
                 flat
                 round
                 dense
@@ -186,6 +187,7 @@
       <q-separator />
       <div class="q-pa-md">
         <q-btn
+          unelevated
           color="primary"
           class="full-width"
           size="lg"

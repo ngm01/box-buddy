@@ -41,3 +41,8 @@
     print-color-adjust: exact;
   }
 }
+
+// Buttons use sentence case everywhere (Quasar uppercases by default).
+.q-btn {
+  text-transform: none;
+}

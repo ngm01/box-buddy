@@ -123,7 +123,7 @@
                 flat
                 round
                 icon="delete_outline"
-                color="grey-6"
+                color="grey-7"
                 class="q-ml-xs flex-shrink-0 box-card__delete"
                 aria-label="Delete box"
                 @click.stop="confirmDelete(box.id)"
@@ -153,7 +153,7 @@
               <div class="text-caption text-grey-6">Add a container to your inventory</div>
             </div>
           </div>
-          <q-btn flat round dense icon="close" :disable="isCreating" @click="showCreateBoxModal = false" />
+          <q-btn aria-label="Close" flat round dense icon="close" :disable="isCreating" @click="showCreateBoxModal = false" />
         </q-card-section>
 
         <q-separator />
@@ -184,7 +184,7 @@
           <q-separator />
 
           <q-card-actions align="right" class="q-pa-md">
-            <q-btn flat label="Cancel" :disable="isCreating" @click="showCreateBoxModal = false" />
+            <q-btn color="grey-8" flat label="Cancel" :disable="isCreating" @click="showCreateBoxModal = false" />
             <q-btn
               type="submit"
               color="primary"
@@ -213,7 +213,7 @@
           <p>Are you sure? This cannot be undone.</p>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" :disable="isDeleting" @click="showDeleteModal = false" />
+          <q-btn color="grey-8" flat label="Cancel" :disable="isDeleting" @click="showDeleteModal = false" />
           <q-btn
             color="negative"
             label="Delete"
